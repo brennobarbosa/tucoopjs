@@ -1,0 +1,73 @@
+# English docs site (mirrors tucoopy's structure, smaller scope).
+#
+# Prereqs (suggested):
+#   pip install mkdocs-material
+#
+# Build:
+#   mkdocs build -f mkdocs.yml
+#
+site_name: tucoopjs
+
+# TODO: set these if/when publishing
+# site_url: https://<you>.github.io/tucoopjs/
+# repo_url: https://github.com/<you>/tucoopjs
+
+docs_dir: docs/en
+site_dir: site
+
+theme:
+  name: material
+  language: en
+  features:
+    - navigation.instant
+    - navigation.tracking
+    - navigation.indexes
+    - toc.follow
+    - content.code.copy
+  logo: assets/logo.png
+  favicon: assets/favicon.ico
+  palette:
+    - scheme: default
+      toggle:
+        icon: material/brightness-7
+        name: Dark mode
+    - scheme: slate
+      toggle:
+        icon: material/brightness-4
+        name: Light mode
+
+extra:
+  alternate:
+    - name: English
+      link: /tucoopjs/
+      lang: en
+    - name: Português
+      link: /tucoopjs/pt/
+      lang: pt-BR
+
+nav:
+  - Home: index.md
+  - Guides:
+      - Quickstart: guides/quickstart.md
+      - Demo: guides/demo.md
+      - Animation spec: guides/animation_spec.md
+      - Analysis contract: guides/analysis_contract.md
+      - JSON contract: guides/contract.md
+      - API: api/index.html
+  - Project:
+      - JS vs Python: project/js_vs_python.md
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.tasklist:
+      custom_checkbox: true
+
+plugins:
+  - search
