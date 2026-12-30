@@ -85,7 +85,7 @@ function projectTo2D(v: Vec3): Vec2 {
  * Supports `n_players` 2..4:
  * - n=2: segment
  * - n=3: equilateral triangle
- * - n=4: 2D projection of a tetrahedron (with yaw/pitch â€œcameraâ€)
+ * - n=4: 2D projection of a tetrahedron (with yaw/pitch “camera”)
  */
 
 export function buildLayout(

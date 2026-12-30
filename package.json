@@ -29,6 +29,7 @@
                     "build:lib":  "tsc -p tsconfig.json",
                     "build":  "npm run build:lib \u0026\u0026 node scripts/copy-demo-dist.mjs \u0026\u0026 node scripts/copy-demo-specs.mjs",
                     "build:umd":  "tsup",
+                    "test":  "npm run build:lib && node --test",
                     "prepack":  "npm run build:lib",
                     "docs:api":  "typedoc",
                     "docs:site":  "mkdocs build -f mkdocs.yml",
@@ -37,6 +38,7 @@
                     "docs":  "npm run docs:api"
                 },
     "devDependencies":  {
+                            "ajv":  "^8.17.0",
                             "typescript":  "^5.4.0",
                             "typedoc":  "^0.25.13",
                             "tsup":  "^8.5.1"

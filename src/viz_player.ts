@@ -16,7 +16,7 @@ import { buildLayout, pointToBarycentricIfInside } from "./viz_layout.js";
  * Hover information returned by `CanvasVizPlayer`.
  *
  * `blockingCoalition*` is computed via maximum excess (v(S) - x(S)):
- * the coalition with highest excess is an intuitive stability â€œcertificateâ€.
+ * the coalition with highest excess is an intuitive stability “certificate”.
  */
 
 export type HoverInfo = {
@@ -82,10 +82,10 @@ export class CanvasVizPlayer {
   private player: AnimationPlayer;
   private opts: CanvasVizOptions;
   private raf: number | null = null;
-  private t0: number | null = null;
+  private lastTs: number | null = null;
   private running = false;
   private lastHits: DrawHit[] = [];
-  private hoveredId: string | null = null;
+  private hoverActive = false;
   private currentT = 0;
   private hoverBlockingMask: number | null = null;
   private blockingOverlayEnabled: boolean;
@@ -118,12 +118,18 @@ export class CanvasVizPlayer {
     this.opts = opts;
     this.player = new AnimationPlayer(spec, { seriesId: opts.seriesId, loop: opts.loop });
     this.blockingOverlayEnabled = opts.enableBlockingRegionOverlay ?? true;
+    this.applyCamera(opts.draw?.camera);
 
     this.initTooltip();
     this.attachResize();
     this.attachHover();
     this.attachCameraDrag();
     this.renderFrame(0);
+  }
+
+  private applyCamera(camera: DrawOptions["camera"]): void {
+    if (camera?.yaw !== undefined) this.yaw = camera.yaw;
+    if (camera?.pitch !== undefined) this.pitch = camera.pitch;
   }
 
   private initTooltip(): void {
@@ -200,7 +206,8 @@ export class CanvasVizPlayer {
   }
 
   setDrawOptions(patch: Partial<DrawOptions>): void {
-    this.opts.draw = { ...(this.opts.draw ?? {}), ...patch };
+    this.opts = { ...this.opts, draw: { ...(this.opts.draw ?? {}), ...patch } };
+    this.applyCamera(patch.camera);
     this.renderFrame(this.currentT);
   }
 
@@ -210,14 +217,35 @@ export class CanvasVizPlayer {
     this.renderFrame(this.currentT);
   }
 
+  /** Whether playback is running (it stops by itself at the end when `loop` is false). */
+  isPlaying(): boolean {
+    return this.running;
+  }
+
+  /** Current playback time in seconds. */
+  getCurrentTime(): number {
+    return this.currentT;
+  }
+
+  /** Starts or resumes playback from the current time. Restarts if a non-looping series has ended. */
   play(): void {
     if (this.running) return;
+    const loop = this.opts.loop ?? true;
+    if (!loop && this.currentT >= this.player.getDuration()) this.currentT = 0;
     this.running = true;
-    this.t0 = null;
+    this.lastTs = null;
     const tick = (ts: number) => {
       if (!this.running) return;
-      if (this.t0 === null) this.t0 = ts;
-      const t = (ts - this.t0) / 1000;
+      // Advance incrementally so that pausing, seeking (renderFrame) and setSeries just work.
+      const dt = this.lastTs === null ? 0 : Math.max(0, ts - this.lastTs) / 1000;
+      this.lastTs = ts;
+      const duration = this.player.getDuration();
+      const t = this.currentT + dt;
+      if (!loop && t >= duration) {
+        this.renderFrame(duration);
+        this.pause();
+        return;
+      }
       this.renderFrame(t);
       this.raf = requestAnimationFrame(tick);
     };
@@ -252,7 +280,7 @@ export class CanvasVizPlayer {
       if (this.canvas.width !== w || this.canvas.height !== h) {
         this.canvas.width = w;
         this.canvas.height = h;
-        this.renderFrame(0);
+        this.renderFrame(this.currentT);
       }
     };
     resize();
@@ -337,7 +365,7 @@ export class CanvasVizPlayer {
           };
           const pad = drawOpts.padding ?? 40;
           const layout = buildLayout(this.spec, this.canvas.width, this.canvas.height, pad, drawOpts.camera);
-          if (layout.n === 2 || layout.n === 3) {
+          if (layout.imp.feasible && (layout.n === 2 || layout.n === 3)) {
             const bary = pointToBarycentricIfInside(layout, { x: p.x, y: p.y }, 1e-3);
             if (bary) {
               const alloc = baryToAllocation(bary, layout.imp);
@@ -350,10 +378,11 @@ export class CanvasVizPlayer {
       }
 
       const key = info
-        ? `${info.kind}:${info.id}:${info.blockingCoalitionMask}:${info.maxExcess.toFixed(6)}`
+        ? `${info.kind}:${info.id}:${info.blockingCoalitionMask}:${info.maxExcess.toFixed(6)}:${info.allocation.map((z) => z.toFixed(4)).join(",")}`
         : "";
       if (key !== lastKey) {
         lastKey = key;
+        this.hoverActive = info !== null;
 
         // Show blocking region overlay only when the point is actually unstable (max excess > 0),
         // but apply hysteresis to avoid rapid toggling near the boundary.
@@ -397,8 +426,8 @@ export class CanvasVizPlayer {
 
     const onLeave = () => {
       this.setTooltipVisible(false);
-      if (this.hoveredId !== null) {
-        this.hoveredId = null;
+      if (this.hoverActive) {
+        this.hoverActive = false;
         this.opts.onHover?.(null);
       }
       stableMask = null;

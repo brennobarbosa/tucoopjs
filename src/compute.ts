@@ -231,7 +231,8 @@ export function normalizedBanzhafValue(spec: AnimationSpec): number[] {
   const b = banzhafValue(spec);
   const vN = grandValue(spec);
   const sum = b.reduce((a, x) => a + x, 0);
-  if (sum === 0) return b.map(() => vN / spec.game.n_players);
+  // Same convention as the Python package: nothing to normalize, so all zeros.
+  if (sum === 0) return b.map(() => 0);
   const scale = vN / sum;
   return b.map((x) => x * scale);
 }
@@ -278,12 +279,12 @@ export function weberMarginalVectors(spec: AnimationSpec): number[][] {
 }
 
 /**
- * Enumerates vertices of the (Îµ-)core via constraint activation (brute force).
+ * Enumerates vertices of the (ε-)core via constraint activation (brute force).
  *
  * Notes:
  * - Intended only for small `n` (default target `n<=4`).
  * - Core constraints: `x(S) >= v(S)` for all non-empty proper coalitions + efficiency.
- * - Îµ-core constraints: `x(S) >= v(S) - Îµ`.
+ * - ε-core constraints: `x(S) >= v(S) - ε`.
  */
 
 export function coreVertices(spec: AnimationSpec, epsilon = 0, tol = 1e-9): number[][] {
@@ -354,7 +355,7 @@ export function coreVertices(spec: AnimationSpec, epsilon = 0, tol = 1e-9): numb
  *
  * For `n <= opts.maxPlayers` (default: 4), computes (when enabled):
  * - `analysis.solutions`: Shapley, Banzhaf, normalized Banzhaf
- * - `analysis.sets`: imputation vertices, core, Îµ-core vertices, Weber points
+ * - `analysis.sets`: imputation vertices, core, ε-core vertices, Weber points
  *
  * If `opts.overwrite` is `false`, only fills missing fields.
  * Returns a new `AnimationSpec` object (shallow copy) with updated `analysis`.
@@ -394,20 +395,20 @@ export function deriveAnalysis(spec: AnimationSpec, opts: DeriveAnalysisOptions 
 
     if (overwrite || sets.imputation?.vertices === undefined) {
       const verts = imputationVertices(spec, tol);
-      if (verts.length > 0) sets.imputation = { ...(sets.imputation ?? {}), vertices: verts };
+      if (verts.length > 0 || overwrite) sets.imputation = { ...(sets.imputation ?? {}), vertices: verts };
     }
 
-    // Pure core (Îµ=0). If the spec includes `analysis.sets.epsilon_core.epsilon`, we also try that.
+    // Pure core (ε=0). If the spec includes `analysis.sets.epsilon_core.epsilon`, we also try that.
     if (overwrite || sets.core?.vertices === undefined) {
       const verts = coreVertices(spec, 0, tol);
-      if (verts.length > 0) sets.core = { ...(sets.core ?? {}), vertices: verts };
+      if (verts.length > 0 || overwrite) sets.core = { ...(sets.core ?? {}), vertices: verts };
     }
 
     const eps = (sets.epsilon_core as any)?.epsilon;
     if (typeof eps === "number" && Number.isFinite(eps)) {
       if (overwrite || (sets.epsilon_core as any)?.vertices === undefined) {
         const verts = coreVertices(spec, eps, tol);
-        if (verts.length > 0) {
+        if (verts.length > 0 || overwrite) {
           sets.epsilon_core = { ...(sets.epsilon_core ?? {}), epsilon: eps, vertices: verts };
         }
       }

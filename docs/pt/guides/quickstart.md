@@ -19,7 +19,7 @@ const spec = parseAnimationSpec(raw);
 const canvas = document.querySelector("canvas");
 const viz = new CanvasVizPlayer(canvas, spec, {
   loop: true,
-  enableCameraDrag: true, // Ãºtil principalmente para n=4
+  enableCameraDrag: true, // útil principalmente para n=4
 });
 viz.play();
 ```

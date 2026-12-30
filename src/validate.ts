@@ -26,7 +26,7 @@ let _lastErrors: SchemaValidationError[] = [];
 
 async function loadValidator(): Promise<(data: unknown) => boolean> {
   try {
-    const mod = await import("ajv/dist/2020");
+    const mod = await import("ajv/dist/2020.js");
     const Ajv2020 = (mod as any).default as new (opts: any) => any;
 
     const { readFile } = await import("node:fs/promises");
@@ -66,7 +66,11 @@ async function loadValidator(): Promise<(data: unknown) => boolean> {
 
 async function getValidator(): Promise<(data: unknown) => boolean> {
   if (_validatorPromise === null) {
-    _validatorPromise = loadValidator();
+    // Do not cache failures, so that a later call can succeed (e.g. once ajv is available).
+    _validatorPromise = loadValidator().catch((e) => {
+      _validatorPromise = null;
+      throw e;
+    });
   }
   return _validatorPromise;
 }

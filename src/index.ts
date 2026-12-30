@@ -48,7 +48,8 @@ export function parseAnimationSpec(raw: unknown): AnimationSpec {
   if (typeof raw !== "object" || raw === null) {
     throw new Error("Invalid spec: expected object");
   }
-  const spec = raw as any as AnimationSpec;
+  // Shallow copy: a missing `series` is filled in below without touching the caller's object.
+  const spec = { ...raw } as AnimationSpec;
   if (typeof spec.schema_version !== "string" || spec.schema_version.length === 0) {
     throw new Error("Invalid spec: schema_version must be a non-empty string");
   }
@@ -59,8 +60,13 @@ export function parseAnimationSpec(raw: unknown): AnimationSpec {
   if (!Number.isInteger(n) || n < 1) {
     throw new Error("Invalid spec: game.n_players must be an integer >= 1");
   }
+  if (n > 30) {
+    // Coalition masks are handled with 32-bit bitwise operators.
+    throw new Error("Invalid spec: game.n_players must be <= 30");
+  }
+  const N = 2 ** n - 1;
   if (
-    spec.game.player_labels !== undefined &&
+    spec.game.player_labels != null &&
     (!Array.isArray(spec.game.player_labels) || spec.game.player_labels.length !== n)
   ) {
     throw new Error("Invalid spec: game.player_labels length must match n_players");
@@ -76,6 +82,11 @@ export function parseAnimationSpec(raw: unknown): AnimationSpec {
     if (!Number.isInteger(em.coalition_mask) || (em.coalition_mask as number) < 0) {
       throw new Error("Invalid spec: characteristic_function.coalition_mask must be int >= 0");
     }
+    if ((em.coalition_mask as number) > N) {
+      throw new Error(
+        `Invalid spec: characteristic_function.coalition_mask=${em.coalition_mask} has players outside n_players=${n}`
+      );
+    }
     if (typeof em.value !== "number" || !Number.isFinite(em.value)) {
       throw new Error("Invalid spec: characteristic_function.value must be a finite number");
     }
@@ -86,7 +97,6 @@ export function parseAnimationSpec(raw: unknown): AnimationSpec {
   if (!Array.isArray(spec.series) || spec.series.length === 0) {
     const v = new Map<number, number>();
     for (const e of spec.game.characteristic_function) v.set(e.coalition_mask, e.value);
-    const N = (1 << n) - 1;
     const vN = v.get(N) ?? 0.0;
     const l = Array.from({ length: n }, (_, i) => v.get(1 << i) ?? 0.0);
     const sumL = l.reduce((a, b) => a + b, 0);
@@ -103,6 +113,7 @@ export function parseAnimationSpec(raw: unknown): AnimationSpec {
     if (!Array.isArray(s.frames)) {
       throw new Error(`Invalid spec: series=${s.id} frames must be an array`);
     }
+    let prevT = -Infinity;
     for (const f of s.frames) {
       if (typeof f !== "object" || f === null) {
         throw new Error(`Invalid spec: series=${s.id} frame must be an object`);
@@ -111,6 +122,10 @@ export function parseAnimationSpec(raw: unknown): AnimationSpec {
       if (typeof ff.t !== "number" || !Number.isFinite(ff.t)) {
         throw new Error(`Invalid spec: series=${s.id} frame.t must be a finite number`);
       }
+      if (ff.t < prevT) {
+        throw new Error(`Invalid spec: series=${s.id} frames must be sorted by ascending t`);
+      }
+      prevT = ff.t;
       if (!Array.isArray(ff.allocation) || ff.allocation.length !== n) {
         throw new Error(
           `Invalid spec: series=${s.id} frame(t=${ff.t}) allocation length must be n_players`
@@ -149,7 +164,7 @@ export function parseAnimationSpec(raw: unknown): AnimationSpec {
     if (typeof sets !== "object" || sets === null || Array.isArray(sets)) {
       throw new Error("Invalid spec: analysis.sets must be an object");
     }
-    for (const key of ["imputation", "core", "core_cover", "reasonable", "epsilon_core", "weber", "bargaining"]) {
+    for (const key of ["imputation", "core", "core_cover", "reasonable", "epsilon_core", "weber", "bargaining", "prekernel_set", "kernel_set"]) {
       const obj = (sets as any)[key];
       if (obj === undefined) continue;
       if (typeof obj !== "object" || obj === null || Array.isArray(obj)) {

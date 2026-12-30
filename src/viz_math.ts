@@ -16,7 +16,7 @@ export type CoalitionValueFn = (mask: number) => number;
  */
 
 export function grandMask(n: number): number {
-  return (1 << n) - 1;
+  return 2 ** n - 1;
 }
 
 /**
@@ -83,7 +83,7 @@ export function imputationParams(spec: AnimationSpec): ImputationParams {
  * Converts an allocation `x` into barycentric coordinates in the imputation simplex.
  *
  * In general: `b_i = (x_i - l_i) / r`, where `l` and `r` come from `imputationParams`.
- * For degenerate cases (`râ‰ˆ0`), returns a vector of zeros.
+ * For degenerate cases (`r≈0`) the simplex collapses to a point, represented by its centroid.
  */
 
 export function toBarycentricImputation(x: number[], p: ImputationParams): number[] {
@@ -91,7 +91,7 @@ export function toBarycentricImputation(x: number[], p: ImputationParams): numbe
   const y = Array.from({ length: n }, (_, i) => (x[i] ?? 0) - p.l[i]!);
   if (Math.abs(p.r) <= 1e-12) {
     // Degenerate: singleton imputation set at l.
-    return Array.from({ length: n }, () => 0);
+    return Array.from({ length: n }, () => 1 / n);
   }
   return y.map((yi) => yi / p.r);
 }
@@ -121,7 +121,7 @@ export type ExcessInfo = {
 /**
  * Finds the non-empty proper coalition with maximum excess: `e(S, x) = v(S) - x(S)`.
  *
- * When `excess > 0`, that coalition is an intuitive â€œblocking certificateâ€ for `x`.
+ * When `excess > 0`, that coalition is an intuitive “blocking certificate” for `x`.
  */
 
 export function maxExcess(spec: AnimationSpec, x: number[]): ExcessInfo {

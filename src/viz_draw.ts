@@ -181,6 +181,23 @@ function drawPlayerLabels2D(
   ctx.restore();
 }
 
+/** Fills and strokes the convex hull of `pts` (a segment when the points are collinear). */
+function drawHull(ctx: CanvasRenderingContext2D, pts: Vec2[], fill: string, stroke: string, lineWidth: number): void {
+  const hull = convexHull(pts);
+  if (hull.length < 2) return;
+  ctx.fillStyle = fill;
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = lineWidth;
+  ctx.beginPath();
+  ctx.moveTo(hull[0]!.x, hull[0]!.y);
+  for (let i = 1; i < hull.length; i++) ctx.lineTo(hull[i]!.x, hull[i]!.y);
+  if (hull.length >= 3) {
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.stroke();
+}
+
 function clipPolygonHalfPlane(poly: Vec2[], A: number, B: number, d: number, eps: number): Vec2[] {
   // Keep points where A*x + B*y >= d (within eps).
   const inside = (p: Vec2) => A * p.x + B * p.y >= d - eps;
@@ -411,15 +428,8 @@ export function drawTU(
         const b = Array.from({ length: n }, (_, j) => (i === j ? 1 : 0));
         return baryToPoint2D(layout, b);
       });
-      ctx.fillStyle = imputationFill;
-      ctx.strokeStyle = imputationStroke;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(verts[0]!.x, verts[0]!.y);
-      for (let i = 1; i < verts.length; i++) ctx.lineTo(verts[i]!.x, verts[i]!.y);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
+      // For n=4 the outline of the projected tetrahedron is its hull, not the vertex order.
+      drawHull(ctx, verts, imputationFill, imputationStroke, 2);
     } else if (imp.feasible && Math.abs(imp.r) <= 1e-12) {
       // singleton point at l
       const p = allocationToPoint(layout, imp.l);
@@ -454,35 +464,11 @@ export function drawTU(
       ctx.moveTo(sorted[0]!.x, sorted[0]!.y);
       ctx.lineTo(sorted[sorted.length - 1]!.x, sorted[sorted.length - 1]!.y);
       ctx.stroke();
-    } else if (n === 3 && pts.length >= 3) {
-      const hull = convexHull(pts);
-      if (hull.length >= 3) {
-        ctx.fillStyle = coreFill;
-        ctx.strokeStyle = coreStroke;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(hull[0]!.x, hull[0]!.y);
-        for (let i = 1; i < hull.length; i++) ctx.lineTo(hull[i]!.x, hull[i]!.y);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-      }
+    } else if (n === 3) {
+      drawHull(ctx, pts, coreFill, coreStroke, 2);
     } else {
       // n=4 (or fallback): show a 2D projection "shadow" hull plus point cloud.
-      if (pts.length >= 3) {
-        const hull = convexHull(pts);
-        if (hull.length >= 3) {
-          ctx.fillStyle = coreFill;
-          ctx.strokeStyle = coreStroke;
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(hull[0]!.x, hull[0]!.y);
-          for (let i = 1; i < hull.length; i++) ctx.lineTo(hull[i]!.x, hull[i]!.y);
-          ctx.closePath();
-          ctx.fill();
-          ctx.stroke();
-        }
-      }
+      drawHull(ctx, pts, coreFill, coreStroke, 2);
 
       // Point cloud with optional depth cue (fallback): use y as a proxy for depth.
       const alphaFromY = (y: number) => {
@@ -549,35 +535,11 @@ export function drawTU(
           ctx.moveTo(sorted[0]!.x, sorted[0]!.y);
           ctx.lineTo(sorted[sorted.length - 1]!.x, sorted[sorted.length - 1]!.y);
           ctx.stroke();
-        } else if (n === 3 && pts.length >= 3) {
-          const hull = convexHull(pts);
-          if (hull.length >= 3) {
-            ctx.fillStyle = fill;
-            ctx.strokeStyle = stroke;
-            ctx.lineWidth = Math.max(1, lineWidth);
-            ctx.beginPath();
-            ctx.moveTo(hull[0]!.x, hull[0]!.y);
-            for (let i = 1; i < hull.length; i++) ctx.lineTo(hull[i]!.x, hull[i]!.y);
-            ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
-          }
+        } else if (n === 3 && pts.length >= 2) {
+          drawHull(ctx, pts, fill, stroke, Math.max(1, lineWidth));
         } else {
           // n=4 (or fallback): hull "shadow" + point cloud
-          if (pts.length >= 3) {
-            const hull = convexHull(pts);
-            if (hull.length >= 3) {
-              ctx.fillStyle = fill;
-              ctx.strokeStyle = stroke;
-              ctx.lineWidth = Math.max(1, lineWidth);
-              ctx.beginPath();
-              ctx.moveTo(hull[0]!.x, hull[0]!.y);
-              for (let i = 1; i < hull.length; i++) ctx.lineTo(hull[i]!.x, hull[i]!.y);
-              ctx.closePath();
-              ctx.fill();
-              ctx.stroke();
-            }
-          }
+          drawHull(ctx, pts, fill, stroke, Math.max(1, lineWidth));
           ctx.fillStyle = ptColor;
           for (const p of pts) {
             ctx.beginPath();
@@ -650,8 +612,16 @@ export function drawTU(
     ctx.fillStyle = fg;
     ctx.font = "12px monospace";
     const coalition = formatCoalition(ex.mask, labels);
-    const stable = ex.excess <= 1e-9;
-    const line1 = stable ? "stable (in core): max excess <= 0" : `unstable: blocking coalition ${coalition}`;
+    // The core also requires efficiency. Tolerance covers allocations produced by LP solvers.
+    const vN = layout.imp.vN;
+    const tol = 1e-6 * (1 + Math.abs(vN));
+    const efficient = Math.abs(frame.allocation.reduce((a, b) => a + b, 0) - vN) <= tol;
+    const stable = ex.excess <= tol;
+    const line1 = !stable
+      ? `unstable: blocking coalition ${coalition}`
+      : efficient
+        ? "stable (in core): max excess <= 0"
+        : "not blocked, but not efficient: x(N) != v(N)";
     const line2 = `max_excess=${ex.excess.toFixed(4)}  v(S)=${ex.vS.toFixed(4)}  x(S)=${ex.xS.toFixed(4)}`;
     ctx.fillText(line1, pad, H - pad + 14);
     ctx.fillText(line2, pad, H - pad + 28);
