@@ -10,7 +10,7 @@ import type { AnimationSpec } from "./types.js";
 import { AnimationPlayer } from "./player.js";
 import { drawTU, type DrawHit, type DrawOptions } from "./viz_draw.js";
 import { baryToAllocation, excessForCoalition, formatCoalition, maxExcess, playerLabels } from "./viz_math.js";
-import { buildLayout, pointToBarycentric } from "./viz_layout.js";
+import { buildLayout, pointToBarycentricIfInside } from "./viz_layout.js";
 
 /**
  * Hover information returned by `CanvasVizPlayer`.
@@ -45,6 +45,23 @@ export type CanvasVizOptions = {
   hoverRadiusPx?: number;
   // Called when hover target changes.
   onHover?: (info: HoverInfo | null) => void;
+  /**
+   * Optional built-in hover tooltip UI (does not replace `onHover`).
+   *
+   * When enabled, the player creates a `<div>` and positions it near the cursor on hover.
+   * Users can still use `onHover` to drive any other UI (tables, side panels, etc.).
+   */
+  hoverTooltip?:
+    | boolean
+    | {
+        enabled?: boolean;
+        followCursor?: boolean;
+        offsetX?: number;
+        offsetY?: number;
+        className?: string;
+        container?: HTMLElement;
+        formatter?: (info: HoverInfo) => string;
+      };
   // Enable click-and-drag camera rotation for n=4 projections.
   enableCameraDrag?: boolean;
   // Enable blocking-region overlay (n=3). You can also toggle later via setter.
@@ -73,6 +90,13 @@ export class CanvasVizPlayer {
   private hoverBlockingMask: number | null = null;
   private blockingOverlayEnabled: boolean;
   private cleanup: Array<() => void> = [];
+  private tooltipEl: HTMLDivElement | null = null;
+  private tooltipFollowCursor = true;
+  private tooltipOffsetX = 14;
+  private tooltipOffsetY = 14;
+  private tooltipFormatter: ((info: HoverInfo) => string) | null = null;
+  private lastClientX = 0;
+  private lastClientY = 0;
 
   // Camera state (used for n=4 projection).
   private yaw = -0.7;
@@ -95,10 +119,63 @@ export class CanvasVizPlayer {
     this.player = new AnimationPlayer(spec, { seriesId: opts.seriesId, loop: opts.loop });
     this.blockingOverlayEnabled = opts.enableBlockingRegionOverlay ?? true;
 
+    this.initTooltip();
     this.attachResize();
     this.attachHover();
     this.attachCameraDrag();
     this.renderFrame(0);
+  }
+
+  private initTooltip(): void {
+    const cfg = this.opts.hoverTooltip;
+    const enabled = typeof cfg === "boolean" ? cfg : (cfg?.enabled ?? false);
+    if (!enabled) return;
+
+    const container = typeof cfg === "object" && cfg.container ? cfg.container : document.body;
+    if (!container) return;
+
+    this.tooltipFollowCursor = typeof cfg === "object" ? (cfg.followCursor ?? true) : true;
+    this.tooltipOffsetX = typeof cfg === "object" ? (cfg.offsetX ?? 14) : 14;
+    this.tooltipOffsetY = typeof cfg === "object" ? (cfg.offsetY ?? 14) : 14;
+    this.tooltipFormatter = typeof cfg === "object" ? (cfg.formatter ?? null) : null;
+    const className = typeof cfg === "object" ? (cfg.className ?? "tucoopjs-tooltip") : "tucoopjs-tooltip";
+
+    const el = document.createElement("div");
+    el.className = className;
+    el.style.position = "fixed";
+    el.style.display = "none";
+    el.style.zIndex = "50";
+    el.style.pointerEvents = "none";
+    el.style.whiteSpace = "pre";
+    // Default styling (override via CSS using `className`).
+    el.style.padding = "8px 10px";
+    el.style.borderRadius = "10px";
+    el.style.border = "1px solid rgba(255,255,255,0.12)";
+    el.style.background = "rgba(0,0,0,0.55)";
+    el.style.color = "#fff";
+    el.style.backdropFilter = "blur(8px)";
+    el.style.fontSize = "12px";
+    el.style.lineHeight = "1.25";
+
+    container.appendChild(el);
+    this.tooltipEl = el;
+    this.cleanup.push(() => el.remove());
+  }
+
+  private setTooltipVisible(visible: boolean): void {
+    if (!this.tooltipEl) return;
+    this.tooltipEl.style.display = visible ? "block" : "none";
+  }
+
+  private setTooltipText(text: string): void {
+    if (!this.tooltipEl) return;
+    this.tooltipEl.textContent = text;
+  }
+
+  private moveTooltip(clientX: number, clientY: number): void {
+    if (!this.tooltipEl) return;
+    this.tooltipEl.style.left = clientX + this.tooltipOffsetX + "px";
+    this.tooltipEl.style.top = clientY + this.tooltipOffsetY + "px";
   }
 
   destroy(): void {
@@ -158,6 +235,7 @@ export class CanvasVizPlayer {
     const frame = this.player.frameAt(t);
     const drawOpts: DrawOptions = {
       ...(this.opts.draw ?? {}),
+      activeSeriesId: this.player.getActiveSeriesId(),
       camera: { ...(this.opts.draw?.camera ?? {}), yaw: this.yaw, pitch: this.pitch },
       blockingRegionMask: this.hoverBlockingMask ?? undefined,
     };
@@ -232,6 +310,8 @@ export class CanvasVizPlayer {
     let lastKey = "";
 
     const onMove = (evt: PointerEvent) => {
+      this.lastClientX = evt.clientX;
+      this.lastClientY = evt.clientY;
       const p = toCanvas(evt);
       let best: DrawHit | null = null;
       let bestD2 = Infinity;
@@ -258,9 +338,11 @@ export class CanvasVizPlayer {
           const pad = drawOpts.padding ?? 40;
           const layout = buildLayout(this.spec, this.canvas.width, this.canvas.height, pad, drawOpts.camera);
           if (layout.n === 2 || layout.n === 3) {
-            const bary = pointToBarycentric(layout, { x: p.x, y: p.y });
-            const alloc = baryToAllocation(bary, layout.imp);
-            info = computeInfoFromAllocation("cursor", "cursor", alloc);
+            const bary = pointToBarycentricIfInside(layout, { x: p.x, y: p.y }, 1e-3);
+            if (bary) {
+              const alloc = baryToAllocation(bary, layout.imp);
+              info = computeInfoFromAllocation("cursor", "cursor", alloc);
+            }
           }
         } catch {
           info = null;
@@ -289,11 +371,32 @@ export class CanvasVizPlayer {
           this.hoverBlockingMask = next;
           this.renderFrame(this.currentT);
         }
+
+        if (this.tooltipEl) {
+          if (info) {
+            const fmt =
+              this.tooltipFormatter ??
+              ((h: HoverInfo) =>
+                `${h.kind}  x=[${h.allocation.map((z) => (Number.isFinite(z) ? z.toFixed(2) : "NaN")).join(", ")}]\n` +
+                `maxExcess=${h.maxExcess.toFixed(2)}  blocker=${h.blockingCoalitionLabel}`);
+            this.setTooltipText(fmt(info));
+            this.setTooltipVisible(true);
+            this.moveTooltip(this.lastClientX, this.lastClientY);
+          } else {
+            this.setTooltipVisible(false);
+          }
+        }
         this.opts.onHover?.(info);
+      }
+
+      // Follow cursor even if the hovered object didn't change.
+      if (this.tooltipEl && this.tooltipFollowCursor && this.tooltipEl.style.display !== "none") {
+        this.moveTooltip(this.lastClientX, this.lastClientY);
       }
     };
 
     const onLeave = () => {
+      this.setTooltipVisible(false);
       if (this.hoveredId !== null) {
         this.hoveredId = null;
         this.opts.onHover?.(null);

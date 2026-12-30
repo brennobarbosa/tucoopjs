@@ -183,7 +183,6 @@ function applyLoadedSpec(loadedSpec) {
   // keep drawing to the same canvas on hover/resize, which looks like flickering
   // (especially when paused).
   destroyViz();
-  console.log("limpou")
 
   // When the user edits/pastes a spec, `analysis` can easily become stale relative to `game`.
   // We recompute the "lightweight" derived analysis for small n (imputation/core/weber + basic solutions)
