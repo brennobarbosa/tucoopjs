@@ -1,5 +1,27 @@
-const light = `--ink:#191919;--ink-2:#666;--line:#d5d5d5;--field:#f1f1f1;--surface:#fff;--s1:#257de0;--s2:#f47230;--core:#00b894;--bad:#d03b3b;--good:#008a17;`;
-const dark = `--ink:#efefef;--ink-2:#a3a3a3;--line:#444;--field:#2a2a2a;--surface:#191919;--s1:#338ced;--s2:#e76624;--core:#00a888;--bad:#eb6263;--good:#0aac23;`;
+/** Each color, in light and in dark pages. */
+const colors = {
+  ink: ["#191919", "#efefef"],
+  "ink-2": ["#666", "#a3a3a3"],
+  line: ["#d5d5d5", "#444"],
+  field: ["#f1f1f1", "#2a2a2a"],
+  surface: ["#fff", "#191919"],
+  s1: ["#257de0", "#338ced"],
+  s2: ["#f47230", "#e76624"],
+  core: ["#00b894", "#00a888"],
+  bad: ["#d03b3b", "#eb6263"],
+  good: ["#008a17", "#0aac23"],
+};
+
+/** The colors as CSS variables, for files that do not belong to a page. */
+export const palette = (isDark: boolean): string =>
+  Object.entries(colors)
+    .map(([name, pair]) => `--${name}:${pair[Number(isDark)]};`)
+    .join("");
+
+/** The same variables, but following the `color-scheme` of the element. */
+const adaptivePalette = Object.entries(colors)
+  .map(([name, [light, dark]]) => `--${name}:light-dark(${light},${dark});`)
+  .join("");
 
 /** Rules for the drawing. They are also embedded in the exported SVG. */
 export const drawingCss = `
@@ -21,11 +43,8 @@ text{font:13px system-ui,sans-serif;fill:var(--ink)}
 .knob{fill:none;stroke:var(--ink);stroke-width:3.5}
 .ring{fill:none;stroke:var(--ink);stroke-width:1.5;opacity:.35}`;
 
-export const colors = { light, dark };
-
 export const pageCss = (theme: "auto" | "light" | "dark") => `
-:host{display:block;color-scheme:${theme === "auto" ? "light dark" : theme};${theme === "dark" ? dark : light}}
-${theme === "auto" ? `@media (prefers-color-scheme:dark){:host{${dark}}}` : ""}
+:host{display:block;${theme === "auto" ? "" : `color-scheme:${theme};`}${adaptivePalette}}
 *{box-sizing:border-box}
 .root{display:grid;grid-template-columns:minmax(300px,1.35fr) minmax(250px,1fr);gap:8px 28px;font:14px/1.45 system-ui,sans-serif;color:var(--ink);align-items:start}
 .root.plain{grid-template-columns:1fr}

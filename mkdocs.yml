@@ -8,9 +8,9 @@
 #
 site_name: tucoopjs
 
-# TODO: set these if/when publishing
-# site_url: https://<you>.github.io/tucoopjs/
-# repo_url: https://github.com/<you>/tucoopjs
+site_url: https://brennobarbosa.github.io/tucoopjs/
+repo_url: https://github.com/brennobarbosa/tucoopjs
+repo_name: brennobarbosa/tucoopjs
 
 docs_dir: docs/en
 site_dir: site
@@ -47,10 +47,11 @@ extra:
 
 nav:
   - Home: index.md
+  - Demo: demo.md
   - Guides:
       - Quickstart: guides/quickstart.md
       - Interactive drawings: guides/interactive.md
-      - Demo: guides/demo.md
+      - Player: guides/player.md
       - Animation spec: guides/animation_spec.md
       - Analysis contract: guides/analysis_contract.md
       - JSON contract: guides/contract.md
@@ -72,3 +73,8 @@ markdown_extensions:
 
 plugins:
   - search
+
+# Built from src/page.ts and demo/src by `npm run build:browser`.
+extra_javascript:
+  - path: javascripts/demo.js
+    type: module

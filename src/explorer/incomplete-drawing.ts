@@ -135,7 +135,7 @@ class IncompleteExplorer implements IncompleteDrawing {
   }
 
   toSVG(): string {
-    return exportSVG(this.panel.drawing, this.options.theme);
+    return exportSVG(this.panel.drawing);
   }
 
   destroy(): void {

@@ -5,7 +5,7 @@ import type { Game, GameInput } from "./game.js";
 import { bySize, coalitions, members, parseGame, received } from "./game.js";
 import type { Complaint } from "./solutions.js";
 import { CORNERS, HEIGHT, OUTLINE, WIDTH } from "./simplex.js";
-import { colors, drawingCss, pageCss } from "./style.js";
+import { drawingCss, pageCss, palette } from "./style.js";
 import type { Lang, Text } from "./text.js";
 import { joinNames, texts } from "./text.js";
 
@@ -13,7 +13,7 @@ import { joinNames, texts } from "./text.js";
 export type CommonOptions = {
   /** Language of the interface. Default: the language of the page, or English. */
   lang?: Lang;
-  /** Colors. Default: "auto", which follows the system. */
+  /** Colors. Default: "auto", which follows the `color-scheme` of the page. */
   theme?: "auto" | "light" | "dark";
   /** Show the fields that change the game. Default: true. */
   controls?: boolean;
@@ -29,14 +29,16 @@ export type Format = (value: number) => string;
  * Prepares the element where the drawing goes, with the figure on the left and a panel on the right.
  *
  * Everything lives in a shadow root, so the styles of the page and of the drawing do not mix.
+ *
+ * @param height Height of the drawing. Its width is always `WIDTH`.
  */
-export function createPanel(target: HTMLElement | string, options: CommonOptions) {
+export function createPanel(target: HTMLElement | string, options: CommonOptions, height = HEIGHT) {
   const host = typeof target === "string" ? document.querySelector<HTMLElement>(target) : target;
   if (!host) throw new Error(`Element not found: ${String(target)}`);
   const pageLanguage: Lang = document.documentElement.lang.toLowerCase().startsWith("pt") ? "pt" : "en";
   const lang = options.lang ?? pageLanguage;
 
-  const drawing = svg("svg", { viewBox: `0 0 ${WIDTH} ${HEIGHT}`, role: "group" });
+  const drawing = svg("svg", { viewBox: `0 0 ${WIDTH} ${height}`, role: "group" });
   const figure = html("div", "figure");
   figure.append(drawing);
   const side = html("div", "side");
@@ -50,7 +52,7 @@ export function createPanel(target: HTMLElement | string, options: CommonOptions
   style.textContent = pageCss(options.theme ?? "auto");
   const root = host.shadowRoot ?? host.attachShadow({ mode: "open" });
   root.replaceChildren(style, container);
-  return { lang, text: texts[lang], root, figure, side, drawing };
+  return { lang, text: texts[lang], root, layout, figure, side, drawing };
 }
 
 /** Reads a game and requires 3 players. */
@@ -143,11 +145,13 @@ export const describeSplit = (game: Game, format: Format, split: readonly number
   game.players.map((player, i) => `${player} ${format(split[i])}`).join(separator);
 
 /** The drawing as a standalone SVG file. */
-export function exportSVG(drawing: SVGSVGElement, theme: CommonOptions["theme"]): string {
+export function exportSVG(drawing: SVGSVGElement): string {
   const copy = drawing.cloneNode(true) as SVGSVGElement;
-  const systemIsDark = matchMedia("(prefers-color-scheme: dark)").matches;
-  const isDark = theme === "dark" || (theme !== "light" && systemIsDark);
-  copy.prepend(svg("style", {}, `svg{${isDark ? colors.dark : colors.light}}${drawingCss}`));
+  const schemes = getComputedStyle(drawing).colorScheme.split(" ");
+  // If the page accepts both, the system decides.
+  const isDark =
+    schemes.includes("dark") && (!schemes.includes("light") || matchMedia("(prefers-color-scheme: dark)").matches);
+  copy.prepend(svg("style", {}, `svg{${palette(isDark)}}${drawingCss}`));
   return new XMLSerializer().serializeToString(copy);
 }
 

@@ -2,6 +2,9 @@
 
 Interactive drawings of cooperative games, for the browser. No dependencies.
 
+[Demo](https://brennobarbosa.github.io/tucoopjs/demo/) · [Documentation](https://brennobarbosa.github.io/tucoopjs/) ·
+[Em português](https://brennobarbosa.github.io/tucoopjs/pt/)
+
 ```js
 import { draw, drawIncomplete, drawNucleolus, drawShapley } from "tucoopjs";
 
@@ -10,12 +13,15 @@ const game = { v: { AB: 60, AC: 40, BC: 20, ABC: 100 } };
 draw("#explore", game); // drag the split and see who would rather leave
 drawShapley("#shapley", game); // the average over the orders of arrival, one player at a time
 drawNucleolus("#nucleolus", game); // how the nucleolus is found, round by round
+drawNegotiation("#deal", { v: { A: 40, B: 20, AB: 100 } }); // two players: BATNA and ZOPA
 drawIncomplete("#unknown", { v: { AB: 60, AC: null, BC: null, ABC: 100 } }); // null: nobody knows
 ```
 
 `v` has the value of each group; groups left out are worth 0. Names with more than one letter are separated by commas:
-`{ "Ana,Bia": 60 }`. These drawings are for games with 3 players.
+`{ "Ana,Bia": 60 }`. `drawNegotiation` is for 2 players, and the other drawings are for 3.
 
+- `drawNegotiation` shows the alternative of each side without an agreement (BATNA) and the agreements that suit both
+  (ZOPA).
 - `draw` shows the core, the Shapley value and the equal surplus split. Changing a value updates the drawing, and
   the text says which group is dissatisfied and why.
 - `drawShapley` makes the players arrive in every possible order, and averages what they add.
@@ -27,7 +33,13 @@ drawIncomplete("#unknown", { v: { AB: 60, AC: null, BC: null, ABC: 100 } }); // 
 They all accept `lang` ("en" or "pt"), `theme` ("auto", "light" or "dark"), `controls` and `onChange`, and return an object
 with `setGame`, `toSVG` and `destroy`. They can be used with a mouse, a finger or the keyboard.
 
-The package is not on npm yet. To use it now, build it from this repository.
+The package is not on npm yet. To use it now, build it from this repository. Pages without a build
+step can load it from the documentation:
+
+```html
+<script type="module" src="https://brennobarbosa.github.io/tucoopjs/javascripts/page.js"></script>
+<div data-drawing="core" data-game='{ "v": { "AB": 60, "AC": 40, "BC": 20, "ABC": 100 } }'></div>
+```
 
 ## Results computed in Python
 
@@ -49,8 +61,9 @@ The format is described in [docs/en](docs/en/index.md) and, in Portuguese, in [d
 npm install
 npm test
 npm run format                               # Prettier
-npm run build                                # also copies the build to demo/
-python -m http.server 5180 -d demo           # http://localhost:5180
+npm run typecheck                            # the demo page
+npm run build:browser                        # the scripts of the documentation
+mkdocs serve                                 # http://localhost:8000/tucoopjs/, with the demo
 ```
 
 The nucleolus is tested against tucoopy in 120 games.
