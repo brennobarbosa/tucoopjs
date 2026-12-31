@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { nucleolusSteps } from "../dist/explorer/nucleolus.js";
 import { closestWeights, toPoint, toSplit } from "../dist/explorer/simplex.js";
 import { parseGame, members, received } from "../dist/explorer/game.js";
+import { limits, parseIncompleteGame, withKnowledge } from "../dist/explorer/incomplete.js";
 import {
   arrivals,
   clip,
@@ -158,4 +159,37 @@ test("nucleolus of games without rounds and without imputations", () => {
   assert.deepEqual(nucleolusSteps(parseGame({ v: { A: 1, B: 1, C: 1, ABC: 3 } })), { x: [1, 1, 1], rounds: [] });
   assert.equal(nucleolusSteps(parseGame({ v: { A: 2, B: 2, AB: 1 } })), null);
   assert.throws(() => nucleolusSteps(parseGame({ v: { ABCDE: 1 } })), /at most 4/);
+});
+
+// Limits of random games, computed by `value_bounds` of tucoopy. `lower: null` means that the values contradict
+// the assumption.
+const incomplete = JSON.parse(readFileSync(new URL("./incomplete.json", import.meta.url), "utf8"));
+
+test("the limits of unknown pairs are the ones of tucoopy", () => {
+  for (const { values, assume, lower, upper } of incomplete) {
+    const found = limits({ players: ["A", "B", "C"], values }, assume);
+    if (lower === null) {
+      assert.equal(found, null, `${assume} ${values}`);
+    } else {
+      close(found.lower.values, lower);
+      close(found.upper.values, upper);
+    }
+  }
+});
+
+test("a known pair narrows the limits of the others only in convex games", () => {
+  const game = parseIncompleteGame({ v: { AB: 60, AC: null, BC: null, ABC: 100 } });
+  assert.deepEqual(limits(game, "superadditive").upper.values.slice(5, 7), [100, 100]);
+  assert.deepEqual(limits(game, "convex").upper.values.slice(5, 7), [40, 40]);
+  const hidden = withKnowledge(game, 0b011, null);
+  assert.deepEqual(limits(hidden, "convex").upper.values, [0, 0, 0, 100, 0, 100, 100, 100]);
+});
+
+test("unknown values are read from null, and only pairs can be unknown", () => {
+  const game = parseIncompleteGame({ players: ["Ana", "Bia", "Caio"], v: { "Caio,Ana": null, "Ana,Bia,Caio": 9 } });
+  assert.deepEqual(game.values, [0, 0, 0, 0, 0, null, 0, 9]);
+  assert.throws(() => parseIncompleteGame({ v: { A: null, ABC: 1 } }), /"A" must be known/);
+  assert.throws(() => parseIncompleteGame({ v: { ABC: null } }), /"A,B,C" must be known/);
+  assert.throws(() => parseIncompleteGame({ v: { AB: null } }), /3 players/);
+  assert.throws(() => parseIncompleteGame({ v: { AB: "x", ABC: 1 } }), /finite number/);
 });

@@ -9,6 +9,7 @@ text{font:13px system-ui,sans-serif;fill:var(--ink)}
 .triangle{fill:var(--field);stroke:var(--line);stroke-width:1.5}
 .border{stroke:var(--ink-2);stroke-width:1;stroke-dasharray:3 4;fill:none;opacity:.6}
 .core{fill:var(--core);fill-opacity:.25;stroke:var(--core);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.possible{fill:var(--core);fill-opacity:.1;stroke:var(--core);stroke-width:1.5;stroke-dasharray:5 5;stroke-linejoin:round}
 .zone{fill:var(--bad);fill-opacity:.13}
 .region{fill:var(--s1);fill-opacity:.3;stroke:var(--s1);stroke-width:2.5;stroke-linejoin:round}
 .region.thin{fill:none;stroke-width:7;stroke-linecap:round}
@@ -35,17 +36,22 @@ ${drawingCss}
 .handle:focus-visible .ring{opacity:1;stroke-width:2.5}
 .status{display:flex;gap:8px;min-height:3em;margin:4px 0 0}
 .icon{flex:none;width:20px;height:20px;border-radius:50%;color:var(--surface);background:var(--good);display:grid;place-items:center;font-size:12px;font-weight:700}
-.bad .icon{background:var(--bad)}
+.bad .icon{background:var(--bad)}.doubt .icon{background:var(--s2)}
 .legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin:6px 0 0;padding:0;list-style:none;color:var(--ink-2);font-size:13px}
 .legend li{display:flex;align-items:center;gap:6px}
 .key{width:11px;height:11px;border-radius:50%}
 .key.diamond{border-radius:1px;transform:rotate(45deg) scale(.85)}
 .key.ring{background:none!important;border:3px solid var(--ink)}
-.key.area{border-radius:3px;opacity:.6}
+.key.area{border-radius:3px;opacity:.6}.key.possible{opacity:.25}
 h3{font-size:13px;font-weight:600;margin:14px 0 6px}.side>h3:first-child{margin-top:0}
 .row{display:grid;grid-template-columns:minmax(64px,auto) 1fr 64px;gap:10px;align-items:center;min-height:32px}
 .values{display:grid;grid-template-columns:auto 1fr 64px;gap:2px 10px;align-items:center}
-.values label{overflow-wrap:anywhere}
+.names{overflow-wrap:anywhere}
+.values.incomplete{grid-template-columns:auto 1fr 64px 84px}
+.values .unknown{text-align:right;color:var(--ink-2);font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.values button{margin:0;padding:4px 8px}
+.choice{display:flex;flex-wrap:wrap;gap:6px}.choice button{margin:0}
+button[aria-pressed=true]{background:var(--ink);color:var(--surface)}
 input[type=range]{width:100%;min-width:0;height:24px;accent-color:var(--ink-2);margin:0}
 input[type=number]{width:64px;font:inherit;font-variant-numeric:tabular-nums;text-align:right;color:inherit;background:var(--field);border:1px solid transparent;border-radius:6px;padding:3px 6px}
 input[type=number]:focus-visible{outline:2px solid var(--s1)}
