@@ -3,7 +3,7 @@
 // @tucoopjs/core keeps runtime dependencies minimal. Some optional features use
 // dynamic imports that may not be installed in all environments.
 
-declare module "ajv/dist/2020" {
+declare module "ajv/dist/2020.js" {
   const Ajv2020: any;
   export default Ajv2020;
 }

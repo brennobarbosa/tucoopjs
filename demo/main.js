@@ -183,7 +183,6 @@ function applyLoadedSpec(loadedSpec) {
   // keep drawing to the same canvas on hover/resize, which looks like flickering
   // (especially when paused).
   destroyViz();
-  console.log("limpou")
 
   // When the user edits/pastes a spec, `analysis` can easily become stale relative to `game`.
   // We recompute the "lightweight" derived analysis for small n (imputation/core/weber + basic solutions)
@@ -241,6 +240,7 @@ async function loadSpecByUrl(url) {
 
   const specUrl = new URL(url, import.meta.url);
   const res = await fetch(specUrl);
+  if (!res.ok) throw new Error(`HTTP ${res.status} ao carregar ${specUrl}`);
   const raw = await res.json();
   const parsed = parseAnimationSpec(raw);
   applyLoadedSpec(parsed);
@@ -354,7 +354,8 @@ if (showBlockingRegionEl) {
 playPauseBtn.addEventListener("click", () => {
   playing = !playing;
   playPauseBtn.textContent = playing ? "Pause" : "Play";
-  if (playing) startMs = performance.now();
+  // Resume from the frame on screen instead of restarting.
+  if (playing) startMs = performance.now() - (viz ? viz.getCurrentTime() * 1000 : 0);
 });
 
 

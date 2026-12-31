@@ -57,6 +57,7 @@ E a doc da spec:
 Dentro de `tucoopjs/`:
 
 - Build (gera `dist/`): `npm run build`
+- Testes: `npm test`
 
 ## Demo (neste repo)
 

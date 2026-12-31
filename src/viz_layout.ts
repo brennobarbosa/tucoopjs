@@ -85,7 +85,7 @@ function projectTo2D(v: Vec3): Vec2 {
  * Supports `n_players` 2..4:
  * - n=2: segment
  * - n=3: equilateral triangle
- * - n=4: 2D projection of a tetrahedron (with yaw/pitch â€œcameraâ€)
+ * - n=4: 2D projection of a tetrahedron (with yaw/pitch “camera”)
  */
 
 export function buildLayout(
@@ -105,10 +105,13 @@ export function buildLayout(
   }
 
   if (n === 3) {
-    const size = Math.min(width, height) - 2 * pad;
+    // Center an equilateral triangle within the padded canvas.
+    const availW = Math.max(1, width - 2 * pad);
+    const availH = Math.max(1, height - 2 * pad);
+    const size = Math.min(availW, (2 / Math.sqrt(3)) * availH);
     const hTri = (Math.sqrt(3) / 2) * size;
-    const left = pad;
-    const top = pad + (size - hTri);
+    const left = (width - size) / 2;
+    const top = (height - hTri) / 2;
     const A: Vec2 = { x: left, y: top + hTri };
     const B: Vec2 = { x: left + size, y: top + hTri };
     const C: Vec2 = { x: left + size / 2, y: top };
@@ -277,4 +280,67 @@ export function pointToBarycentric(layout: Layout, p: Vec2): number[] {
 
   // n=4: 2D projection is not invertible. We don't support continuous cursor->allocation mapping.
   throw new Error("pointToBarycentric is only supported for n=2 or n=3");
+}
+
+/**
+ * Like `pointToBarycentric`, but returns `null` when the point is outside the simplex
+ * (within a small tolerance). When inside, it returns barycentric coordinates (renormalized).
+ *
+ * This is useful for cursor hover: we only want a "cursor allocation" when the user is
+ * actually inside the imputation simplex; outside, we prefer to hide hover UI.
+ */
+export function pointToBarycentricIfInside(layout: Layout, p: Vec2, eps = 1e-6): number[] | null {
+  const n = layout.n;
+
+  if (n === 2) {
+    const seg = layout.simplex as Simplex2D;
+    const dx = seg.B.x - seg.A.x;
+    const dy = seg.B.y - seg.A.y;
+    const denom = dx * dx + dy * dy;
+    const t = denom > 0 ? ((p.x - seg.A.x) * dx + (p.y - seg.A.y) * dy) / denom : 0;
+    if (t < -eps || t > 1 + eps) return null;
+    const tt = clamp01(t);
+    return [tt, 1 - tt];
+  }
+
+  if (n === 3) {
+    const simp = layout.simplex as Simplex3DProject;
+    const A = simp.verts2[0]!;
+    const B = simp.verts2[1]!;
+    const C = simp.verts2[2]!;
+
+    const v0x = B.x - A.x;
+    const v0y = B.y - A.y;
+    const v1x = C.x - A.x;
+    const v1y = C.y - A.y;
+    const v2x = p.x - A.x;
+    const v2y = p.y - A.y;
+
+    const d00 = v0x * v0x + v0y * v0y;
+    const d01 = v0x * v1x + v0y * v1y;
+    const d11 = v1x * v1x + v1y * v1y;
+    const d20 = v2x * v0x + v2y * v0y;
+    const d21 = v2x * v1x + v2y * v1y;
+
+    const denom = d00 * d11 - d01 * d01;
+    let b = 0;
+    let c = 0;
+    if (Math.abs(denom) > 1e-12) {
+      b = (d11 * d20 - d01 * d21) / denom;
+      c = (d00 * d21 - d01 * d20) / denom;
+    }
+    let a = 1 - b - c;
+
+    if (a < -eps || b < -eps || c < -eps) return null;
+
+    // Renormalize defensively and clip tiny negatives to 0.
+    a = Math.max(0, a);
+    b = Math.max(0, b);
+    c = Math.max(0, c);
+    const s = a + b + c;
+    if (s <= 1e-12) return [1 / 3, 1 / 3, 1 / 3];
+    return [a / s, b / s, c / s];
+  }
+
+  throw new Error("pointToBarycentricIfInside is only supported for n=2 or n=3");
 }

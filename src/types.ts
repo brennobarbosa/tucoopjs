@@ -18,7 +18,7 @@ export type GameSpec = {
   /** Number of players. */
   n_players: number;
   /** Optional player labels (if present, must have length `n_players`). */
-  player_labels?: string[];
+  player_labels?: string[] | null;
   /** Characteristic function represented as a list of (mask, value) pairs. */
   characteristic_function: CharacteristicEntry[];
 };

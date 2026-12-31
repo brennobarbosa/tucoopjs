@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Module: viz_draw
  *
  * Low-level drawing for TU games (Canvas 2D).
@@ -23,10 +23,51 @@ export type DrawOptions = {
   padding?: number;
   bg?: string;
   fg?: string;
-  setFill?: string;
-  setStroke?: string;
-  pointColor?: string;
+  // Core polygon/segment styling.
+  coreFill?: string;
+  coreStroke?: string;
+  // Separate styling for the imputation simplex (since it is always drawable from the game alone).
+  imputationFill?: string;
+  imputationStroke?: string;
+  // Solution points (analysis.solutions).
+  solutionPointColor?: string;
+  // Current series/frame point.
+  seriesPointColor?: string;
+  // Optional per-series override for the current series/frame point.
+  seriesPointColorBySeriesId?: Record<string, string>;
+  // Blocking-region overlay styling (n=3).
+  blockingOverlayFill?: string;
+  blockingOverlayStroke?: string;
   corePointColor?: string;
+  /**
+   * Optional named sets (from `analysis.sets`) rendering.
+   *
+   * - `true`: draw all named sets found in `analysis.sets` (except `core`).
+   * - `string[]`: draw only those ids.
+   * - `false`/unset: do not draw named sets.
+   */
+  showNamedSets?: boolean | string[];
+  // Per-set styling overrides for named sets.
+  namedSetStyles?: Record<
+    string,
+    {
+      fill?: string;
+      stroke?: string;
+      lineWidth?: number;
+      pointColor?: string;
+      pointRadius?: number;
+    }
+  >;
+  // Internal context (set by CanvasVizPlayer).
+  activeSeriesId?: string;
+  // Draw player labels near simplex vertices.
+  showPlayerLabels?: boolean;
+  playerLabelFont?: string;
+  playerLabelColor?: string;
+  playerLabelBg?: string;
+  playerLabelBorder?: string;
+  playerLabelPadding?: number;
+  playerLabelOffsetPx?: number;
   depthCue?: boolean;
   // Draw the region where a coalition is the (or a) max-excess blocker (n=3 only).
   // This is intended as an overlay while hovering/inspecting.
@@ -62,6 +103,99 @@ function clear(ctx: CanvasRenderingContext2D, bg: string): void {
   ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+}
+
+function roundRectPath(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
+  const rr = Math.max(0, Math.min(r, Math.min(w, h) / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.lineTo(x + w - rr, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+  ctx.lineTo(x + w, y + h - rr);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+  ctx.lineTo(x + rr, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+  ctx.lineTo(x, y + rr);
+  ctx.quadraticCurveTo(x, y, x + rr, y);
+  ctx.closePath();
+}
+
+function drawPlayerLabels2D(
+  ctx: CanvasRenderingContext2D,
+  verts: Vec2[],
+  labels: string[],
+  style: {
+    font: string;
+    color: string;
+    bg: string;
+    border: string;
+    padding: number;
+    offset: number;
+  }
+): void {
+  if (verts.length === 0) return;
+  const cx = verts.reduce((a, p) => a + p.x, 0) / verts.length;
+  const cy = verts.reduce((a, p) => a + p.y, 0) / verts.length;
+
+  ctx.save();
+  ctx.font = style.font;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  for (let i = 0; i < verts.length; i++) {
+    const p = verts[i]!;
+    const text = labels[i] ?? `P${i + 1}`;
+
+    let dx = p.x - cx;
+    let dy = p.y - cy;
+    const norm = Math.hypot(dx, dy) || 1;
+    dx /= norm;
+    dy /= norm;
+
+    const x = p.x + dx * style.offset;
+    const y = p.y + dy * style.offset;
+
+    const m = ctx.measureText(text);
+    const ascent = m.actualBoundingBoxAscent ?? 9;
+    const descent = m.actualBoundingBoxDescent ?? 3;
+    const h = ascent + descent;
+    const w = m.width;
+    const pad = style.padding;
+    const bw = w + 2 * pad;
+    const bh = h + 2 * pad;
+
+    const x0 = x - bw / 2;
+    const y0 = y - bh / 2;
+
+    roundRectPath(ctx, x0, y0, bw, bh, 10);
+    ctx.fillStyle = style.bg;
+    ctx.fill();
+    ctx.strokeStyle = style.border;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.fillStyle = style.color;
+    ctx.fillText(text, x, y);
+  }
+
+  ctx.restore();
+}
+
+/** Fills and strokes the convex hull of `pts` (a segment when the points are collinear). */
+function drawHull(ctx: CanvasRenderingContext2D, pts: Vec2[], fill: string, stroke: string, lineWidth: number): void {
+  const hull = convexHull(pts);
+  if (hull.length < 2) return;
+  ctx.fillStyle = fill;
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = lineWidth;
+  ctx.beginPath();
+  ctx.moveTo(hull[0]!.x, hull[0]!.y);
+  for (let i = 1; i < hull.length; i++) ctx.lineTo(hull[i]!.x, hull[i]!.y);
+  if (hull.length >= 3) {
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.stroke();
 }
 
 function clipPolygonHalfPlane(poly: Vec2[], A: number, B: number, d: number, eps: number): Vec2[] {
@@ -209,9 +343,15 @@ export function drawTU(
   const pad = opts.padding ?? 40;
   const bg = opts.bg ?? "#121212";
   const fg = opts.fg ?? "#dcdcdc";
-  const setFill = opts.setFill ?? "rgba(0, 255, 170, 0.10)";
-  const setStroke = opts.setStroke ?? "rgba(0, 255, 170, 0.90)";
-  const pointColor = opts.pointColor ?? "#00ffaa";
+  const coreFill = opts.coreFill ?? "rgba(0, 255, 170, 0.10)";
+  const coreStroke = opts.coreStroke ?? "rgba(0, 255, 170, 0.90)";
+  const imputationFill = opts.imputationFill ?? "rgba(255, 255, 255, 0.04)";
+  const imputationStroke = opts.imputationStroke ?? "rgba(200, 200, 200, 0.25)";
+  const solutionPointColor = opts.solutionPointColor ?? "#ffcc00";
+  const seriesPointColor =
+    (opts.activeSeriesId && opts.seriesPointColorBySeriesId?.[opts.activeSeriesId]) ?? opts.seriesPointColor ?? "#00ffaa";
+  const blockingOverlayFill = opts.blockingOverlayFill ?? "rgba(255, 80, 80, 0.14)";
+  const blockingOverlayStroke = opts.blockingOverlayStroke ?? "rgba(255, 80, 80, 0.65)";
   const corePointColor = opts.corePointColor ?? "#00aaff";
   const depthCue = opts.depthCue ?? true;
   const blockingMask = opts.blockingRegionMask;
@@ -220,6 +360,7 @@ export function drawTU(
   const showCore = opts.showCore ?? true;
   const showSolutions = opts.showSolutions ?? true;
   const showSeriesPoint = opts.showSeriesPoint ?? true;
+  const showPlayerLabels = opts.showPlayerLabels ?? false;
 
   const n = spec.game.n_players;
   const W = ctx.canvas.width;
@@ -287,15 +428,8 @@ export function drawTU(
         const b = Array.from({ length: n }, (_, j) => (i === j ? 1 : 0));
         return baryToPoint2D(layout, b);
       });
-      ctx.fillStyle = "rgba(255, 255, 255, 0.04)";
-      ctx.strokeStyle = "rgba(200, 200, 200, 0.25)";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(verts[0]!.x, verts[0]!.y);
-      for (let i = 1; i < verts.length; i++) ctx.lineTo(verts[i]!.x, verts[i]!.y);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
+      // For n=4 the outline of the projected tetrahedron is its hull, not the vertex order.
+      drawHull(ctx, verts, imputationFill, imputationStroke, 2);
     } else if (imp.feasible && Math.abs(imp.r) <= 1e-12) {
       // singleton point at l
       const p = allocationToPoint(layout, imp.l);
@@ -324,41 +458,17 @@ export function drawTU(
     if (n === 2 && pts.length >= 2) {
       // core segment: extreme along x
       const sorted = pts.slice().sort((a, b) => a.x - b.x);
-      ctx.strokeStyle = setStroke;
+      ctx.strokeStyle = coreStroke;
       ctx.lineWidth = 6;
       ctx.beginPath();
       ctx.moveTo(sorted[0]!.x, sorted[0]!.y);
       ctx.lineTo(sorted[sorted.length - 1]!.x, sorted[sorted.length - 1]!.y);
       ctx.stroke();
-    } else if (n === 3 && pts.length >= 3) {
-      const hull = convexHull(pts);
-      if (hull.length >= 3) {
-        ctx.fillStyle = setFill;
-        ctx.strokeStyle = setStroke;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(hull[0]!.x, hull[0]!.y);
-        for (let i = 1; i < hull.length; i++) ctx.lineTo(hull[i]!.x, hull[i]!.y);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-      }
+    } else if (n === 3) {
+      drawHull(ctx, pts, coreFill, coreStroke, 2);
     } else {
       // n=4 (or fallback): show a 2D projection "shadow" hull plus point cloud.
-      if (pts.length >= 3) {
-        const hull = convexHull(pts);
-        if (hull.length >= 3) {
-          ctx.fillStyle = setFill;
-          ctx.strokeStyle = setStroke;
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(hull[0]!.x, hull[0]!.y);
-          for (let i = 1; i < hull.length; i++) ctx.lineTo(hull[i]!.x, hull[i]!.y);
-          ctx.closePath();
-          ctx.fill();
-          ctx.stroke();
-        }
-      }
+      drawHull(ctx, pts, coreFill, coreStroke, 2);
 
       // Point cloud with optional depth cue (fallback): use y as a proxy for depth.
       const alphaFromY = (y: number) => {
@@ -389,6 +499,69 @@ export function drawTU(
     }
   }
 
+  // Named sets from `analysis.sets` (optional).
+  const showNamed = opts.showNamedSets;
+  const allowNamed = Array.isArray(showNamed) ? new Set(showNamed.map((x) => String(x))) : null;
+
+  if (showNamed && spec.analysis?.sets && typeof spec.analysis.sets === "object") {
+    const setsObj = spec.analysis.sets as any;
+    for (const [idRaw, entry] of Object.entries(setsObj)) {
+      const id = String(idRaw);
+      if (id === "core") continue; // already handled separately
+      if (Array.isArray(showNamed) && !allowNamed?.has(id)) continue;
+      if (!entry || typeof entry !== "object") continue;
+
+      const style = (opts.namedSetStyles && opts.namedSetStyles[id]) || {};
+      const fill = style.fill ?? "rgba(0, 255, 170, 0.06)";
+      const stroke = style.stroke ?? "rgba(0, 255, 170, 0.55)";
+      const lineWidth = style.lineWidth ?? 2;
+      const ptColor = style.pointColor ?? "rgba(0, 255, 170, 0.75)";
+      const ptRadius = style.pointRadius ?? 3;
+
+      const vertices = (entry as any).vertices;
+      const points = (entry as any).points;
+
+      if (Array.isArray(vertices) && vertices.length > 0) {
+        const pts = vertices
+          .filter((v: any): v is number[] => Array.isArray(v) && v.length === n)
+          .map((v: number[]) => allocationToPoint(layout, v));
+        if (pts.length === 0) continue;
+
+        if (n === 2 && pts.length >= 2) {
+          const sorted = pts.slice().sort((a, b) => a.x - b.x);
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = Math.max(1, lineWidth);
+          ctx.beginPath();
+          ctx.moveTo(sorted[0]!.x, sorted[0]!.y);
+          ctx.lineTo(sorted[sorted.length - 1]!.x, sorted[sorted.length - 1]!.y);
+          ctx.stroke();
+        } else if (n === 3 && pts.length >= 2) {
+          drawHull(ctx, pts, fill, stroke, Math.max(1, lineWidth));
+        } else {
+          // n=4 (or fallback): hull "shadow" + point cloud
+          drawHull(ctx, pts, fill, stroke, Math.max(1, lineWidth));
+          ctx.fillStyle = ptColor;
+          for (const p of pts) {
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, ptRadius, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      } else if (Array.isArray(points) && points.length > 0) {
+        const pts = points
+          .filter((v: any): v is number[] => Array.isArray(v) && v.length === n)
+          .map((v: number[]) => allocationToPoint(layout, v));
+        if (pts.length === 0) continue;
+        ctx.fillStyle = ptColor;
+        for (const p of pts) {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, ptRadius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+  }
+
   // Blocking region overlay (n=3 only). Draw after imputation/core so it stays visible on top.
   if (blockingMask !== undefined && layout.n === 3) {
     const eps = 1e-9;
@@ -401,8 +574,8 @@ export function drawTU(
         return baryToPoint2D(layout, [b0, b1, 1 - b0 - b1]);
       });
 
-      ctx.fillStyle = "rgba(255, 80, 80, 0.14)";
-      ctx.strokeStyle = "rgba(255, 80, 80, 0.65)";
+      ctx.fillStyle = blockingOverlayFill;
+      ctx.strokeStyle = blockingOverlayStroke;
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(polyPts[0]!.x, polyPts[0]!.y);
@@ -415,7 +588,7 @@ export function drawTU(
 
   // Solution points (static, optional)
   if (showSolutions && spec.analysis?.solutions) {
-    ctx.fillStyle = "#ffcc00";
+    ctx.fillStyle = solutionPointColor;
     for (const [id, sol] of Object.entries(spec.analysis.solutions)) {
       const p = allocationToPoint(layout, sol.allocation);
       ctx.beginPath();
@@ -428,7 +601,7 @@ export function drawTU(
   // Current series point
   if (showSeriesPoint && frame) {
     const p = allocationToPoint(layout, frame.allocation);
-    ctx.fillStyle = pointColor;
+    ctx.fillStyle = seriesPointColor;
     ctx.beginPath();
     ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
     ctx.fill();
@@ -439,12 +612,42 @@ export function drawTU(
     ctx.fillStyle = fg;
     ctx.font = "12px monospace";
     const coalition = formatCoalition(ex.mask, labels);
-    const stable = ex.excess <= 1e-9;
-    const line1 = stable ? "stable (in core): max excess <= 0" : `unstable: blocking coalition ${coalition}`;
+    // The core also requires efficiency. Tolerance covers allocations produced by LP solvers.
+    const vN = layout.imp.vN;
+    const tol = 1e-6 * (1 + Math.abs(vN));
+    const efficient = Math.abs(frame.allocation.reduce((a, b) => a + b, 0) - vN) <= tol;
+    const stable = ex.excess <= tol;
+    const line1 = !stable
+      ? `unstable: blocking coalition ${coalition}`
+      : efficient
+        ? "stable (in core): max excess <= 0"
+        : "not blocked, but not efficient: x(N) != v(N)";
     const line2 = `max_excess=${ex.excess.toFixed(4)}  v(S)=${ex.vS.toFixed(4)}  x(S)=${ex.xS.toFixed(4)}`;
     ctx.fillText(line1, pad, H - pad + 14);
     ctx.fillText(line2, pad, H - pad + 28);
   }
 
+  if (showPlayerLabels) {
+    const font = opts.playerLabelFont ?? "12px ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif";
+    const color = opts.playerLabelColor ?? fg;
+    const bgLabel = opts.playerLabelBg ?? "rgba(0, 0, 0, 0.35)";
+    const border = opts.playerLabelBorder ?? "rgba(255, 255, 255, 0.18)";
+    const padding = opts.playerLabelPadding ?? 5;
+    const offset = opts.playerLabelOffsetPx ?? 18;
+
+    if (layout.n === 2) {
+      const seg: any = layout.simplex;
+      if (seg && seg.kind === "segment") {
+        drawPlayerLabels2D(ctx, [seg.A, seg.B], labels, { font, color, bg: bgLabel, border, padding, offset });
+      }
+    } else {
+      const simp: any = layout.simplex;
+      if (simp && Array.isArray(simp.verts2)) {
+        drawPlayerLabels2D(ctx, simp.verts2.slice(0, layout.n), labels, { font, color, bg: bgLabel, border, padding, offset });
+      }
+    }
+  }
+
   return { hits };
 }
+

@@ -43,6 +43,10 @@ export class AnimationPlayer {
     this.series = this.getSeries(seriesId);
   }
 
+  getActiveSeriesId(): string {
+    return this.series.id;
+  }
+
   getDuration(): number {
     const frames = this.series.frames;
     if (frames.length === 0) return 0;

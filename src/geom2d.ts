@@ -15,15 +15,15 @@ function cross(o: Point2, a: Point2, b: Point2): number {
  * Computes the convex hull of a set of 2D points (monotone chain).
  *
  * Returns hull points in counter-clockwise order (without repeating the first point at the end).
- * For 0/1/2 distinct points, returns a trivial copy.
+ * Duplicated points are ignored; collinear input yields the two extreme points.
  */
 
 export function convexHull(points: Point2[]): Point2[] {
-  if (points.length <= 2) return points.slice();
-
   const pts = points
     .slice()
-    .sort((p, q) => (p.x === q.x ? p.y - q.y : p.x - q.x));
+    .sort((p, q) => (p.x === q.x ? p.y - q.y : p.x - q.x))
+    .filter((p, i, a) => i === 0 || p.x !== a[i - 1]!.x || p.y !== a[i - 1]!.y);
+  if (pts.length <= 2) return pts;
 
   const lower: Point2[] = [];
   for (const p of pts) {

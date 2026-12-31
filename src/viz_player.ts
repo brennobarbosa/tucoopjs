@@ -10,13 +10,13 @@ import type { AnimationSpec } from "./types.js";
 import { AnimationPlayer } from "./player.js";
 import { drawTU, type DrawHit, type DrawOptions } from "./viz_draw.js";
 import { baryToAllocation, excessForCoalition, formatCoalition, maxExcess, playerLabels } from "./viz_math.js";
-import { buildLayout, pointToBarycentric } from "./viz_layout.js";
+import { buildLayout, pointToBarycentricIfInside } from "./viz_layout.js";
 
 /**
  * Hover information returned by `CanvasVizPlayer`.
  *
  * `blockingCoalition*` is computed via maximum excess (v(S) - x(S)):
- * the coalition with highest excess is an intuitive stability â€œcertificateâ€.
+ * the coalition with highest excess is an intuitive stability “certificate”.
  */
 
 export type HoverInfo = {
@@ -45,6 +45,23 @@ export type CanvasVizOptions = {
   hoverRadiusPx?: number;
   // Called when hover target changes.
   onHover?: (info: HoverInfo | null) => void;
+  /**
+   * Optional built-in hover tooltip UI (does not replace `onHover`).
+   *
+   * When enabled, the player creates a `<div>` and positions it near the cursor on hover.
+   * Users can still use `onHover` to drive any other UI (tables, side panels, etc.).
+   */
+  hoverTooltip?:
+    | boolean
+    | {
+        enabled?: boolean;
+        followCursor?: boolean;
+        offsetX?: number;
+        offsetY?: number;
+        className?: string;
+        container?: HTMLElement;
+        formatter?: (info: HoverInfo) => string;
+      };
   // Enable click-and-drag camera rotation for n=4 projections.
   enableCameraDrag?: boolean;
   // Enable blocking-region overlay (n=3). You can also toggle later via setter.
@@ -65,14 +82,21 @@ export class CanvasVizPlayer {
   private player: AnimationPlayer;
   private opts: CanvasVizOptions;
   private raf: number | null = null;
-  private t0: number | null = null;
+  private lastTs: number | null = null;
   private running = false;
   private lastHits: DrawHit[] = [];
-  private hoveredId: string | null = null;
+  private hoverActive = false;
   private currentT = 0;
   private hoverBlockingMask: number | null = null;
   private blockingOverlayEnabled: boolean;
   private cleanup: Array<() => void> = [];
+  private tooltipEl: HTMLDivElement | null = null;
+  private tooltipFollowCursor = true;
+  private tooltipOffsetX = 14;
+  private tooltipOffsetY = 14;
+  private tooltipFormatter: ((info: HoverInfo) => string) | null = null;
+  private lastClientX = 0;
+  private lastClientY = 0;
 
   // Camera state (used for n=4 projection).
   private yaw = -0.7;
@@ -94,11 +118,70 @@ export class CanvasVizPlayer {
     this.opts = opts;
     this.player = new AnimationPlayer(spec, { seriesId: opts.seriesId, loop: opts.loop });
     this.blockingOverlayEnabled = opts.enableBlockingRegionOverlay ?? true;
+    this.applyCamera(opts.draw?.camera);
 
+    this.initTooltip();
     this.attachResize();
     this.attachHover();
     this.attachCameraDrag();
     this.renderFrame(0);
+  }
+
+  private applyCamera(camera: DrawOptions["camera"]): void {
+    if (camera?.yaw !== undefined) this.yaw = camera.yaw;
+    if (camera?.pitch !== undefined) this.pitch = camera.pitch;
+  }
+
+  private initTooltip(): void {
+    const cfg = this.opts.hoverTooltip;
+    const enabled = typeof cfg === "boolean" ? cfg : (cfg?.enabled ?? false);
+    if (!enabled) return;
+
+    const container = typeof cfg === "object" && cfg.container ? cfg.container : document.body;
+    if (!container) return;
+
+    this.tooltipFollowCursor = typeof cfg === "object" ? (cfg.followCursor ?? true) : true;
+    this.tooltipOffsetX = typeof cfg === "object" ? (cfg.offsetX ?? 14) : 14;
+    this.tooltipOffsetY = typeof cfg === "object" ? (cfg.offsetY ?? 14) : 14;
+    this.tooltipFormatter = typeof cfg === "object" ? (cfg.formatter ?? null) : null;
+    const className = typeof cfg === "object" ? (cfg.className ?? "tucoopjs-tooltip") : "tucoopjs-tooltip";
+
+    const el = document.createElement("div");
+    el.className = className;
+    el.style.position = "fixed";
+    el.style.display = "none";
+    el.style.zIndex = "50";
+    el.style.pointerEvents = "none";
+    el.style.whiteSpace = "pre";
+    // Default styling (override via CSS using `className`).
+    el.style.padding = "8px 10px";
+    el.style.borderRadius = "10px";
+    el.style.border = "1px solid rgba(255,255,255,0.12)";
+    el.style.background = "rgba(0,0,0,0.55)";
+    el.style.color = "#fff";
+    el.style.backdropFilter = "blur(8px)";
+    el.style.fontSize = "12px";
+    el.style.lineHeight = "1.25";
+
+    container.appendChild(el);
+    this.tooltipEl = el;
+    this.cleanup.push(() => el.remove());
+  }
+
+  private setTooltipVisible(visible: boolean): void {
+    if (!this.tooltipEl) return;
+    this.tooltipEl.style.display = visible ? "block" : "none";
+  }
+
+  private setTooltipText(text: string): void {
+    if (!this.tooltipEl) return;
+    this.tooltipEl.textContent = text;
+  }
+
+  private moveTooltip(clientX: number, clientY: number): void {
+    if (!this.tooltipEl) return;
+    this.tooltipEl.style.left = clientX + this.tooltipOffsetX + "px";
+    this.tooltipEl.style.top = clientY + this.tooltipOffsetY + "px";
   }
 
   destroy(): void {
@@ -123,7 +206,8 @@ export class CanvasVizPlayer {
   }
 
   setDrawOptions(patch: Partial<DrawOptions>): void {
-    this.opts.draw = { ...(this.opts.draw ?? {}), ...patch };
+    this.opts = { ...this.opts, draw: { ...(this.opts.draw ?? {}), ...patch } };
+    this.applyCamera(patch.camera);
     this.renderFrame(this.currentT);
   }
 
@@ -133,14 +217,35 @@ export class CanvasVizPlayer {
     this.renderFrame(this.currentT);
   }
 
+  /** Whether playback is running (it stops by itself at the end when `loop` is false). */
+  isPlaying(): boolean {
+    return this.running;
+  }
+
+  /** Current playback time in seconds. */
+  getCurrentTime(): number {
+    return this.currentT;
+  }
+
+  /** Starts or resumes playback from the current time. Restarts if a non-looping series has ended. */
   play(): void {
     if (this.running) return;
+    const loop = this.opts.loop ?? true;
+    if (!loop && this.currentT >= this.player.getDuration()) this.currentT = 0;
     this.running = true;
-    this.t0 = null;
+    this.lastTs = null;
     const tick = (ts: number) => {
       if (!this.running) return;
-      if (this.t0 === null) this.t0 = ts;
-      const t = (ts - this.t0) / 1000;
+      // Advance incrementally so that pausing, seeking (renderFrame) and setSeries just work.
+      const dt = this.lastTs === null ? 0 : Math.max(0, ts - this.lastTs) / 1000;
+      this.lastTs = ts;
+      const duration = this.player.getDuration();
+      const t = this.currentT + dt;
+      if (!loop && t >= duration) {
+        this.renderFrame(duration);
+        this.pause();
+        return;
+      }
       this.renderFrame(t);
       this.raf = requestAnimationFrame(tick);
     };
@@ -158,6 +263,7 @@ export class CanvasVizPlayer {
     const frame = this.player.frameAt(t);
     const drawOpts: DrawOptions = {
       ...(this.opts.draw ?? {}),
+      activeSeriesId: this.player.getActiveSeriesId(),
       camera: { ...(this.opts.draw?.camera ?? {}), yaw: this.yaw, pitch: this.pitch },
       blockingRegionMask: this.hoverBlockingMask ?? undefined,
     };
@@ -174,7 +280,7 @@ export class CanvasVizPlayer {
       if (this.canvas.width !== w || this.canvas.height !== h) {
         this.canvas.width = w;
         this.canvas.height = h;
-        this.renderFrame(0);
+        this.renderFrame(this.currentT);
       }
     };
     resize();
@@ -232,6 +338,8 @@ export class CanvasVizPlayer {
     let lastKey = "";
 
     const onMove = (evt: PointerEvent) => {
+      this.lastClientX = evt.clientX;
+      this.lastClientY = evt.clientY;
       const p = toCanvas(evt);
       let best: DrawHit | null = null;
       let bestD2 = Infinity;
@@ -257,10 +365,12 @@ export class CanvasVizPlayer {
           };
           const pad = drawOpts.padding ?? 40;
           const layout = buildLayout(this.spec, this.canvas.width, this.canvas.height, pad, drawOpts.camera);
-          if (layout.n === 2 || layout.n === 3) {
-            const bary = pointToBarycentric(layout, { x: p.x, y: p.y });
-            const alloc = baryToAllocation(bary, layout.imp);
-            info = computeInfoFromAllocation("cursor", "cursor", alloc);
+          if (layout.imp.feasible && (layout.n === 2 || layout.n === 3)) {
+            const bary = pointToBarycentricIfInside(layout, { x: p.x, y: p.y }, 1e-3);
+            if (bary) {
+              const alloc = baryToAllocation(bary, layout.imp);
+              info = computeInfoFromAllocation("cursor", "cursor", alloc);
+            }
           }
         } catch {
           info = null;
@@ -268,10 +378,11 @@ export class CanvasVizPlayer {
       }
 
       const key = info
-        ? `${info.kind}:${info.id}:${info.blockingCoalitionMask}:${info.maxExcess.toFixed(6)}`
+        ? `${info.kind}:${info.id}:${info.blockingCoalitionMask}:${info.maxExcess.toFixed(6)}:${info.allocation.map((z) => z.toFixed(4)).join(",")}`
         : "";
       if (key !== lastKey) {
         lastKey = key;
+        this.hoverActive = info !== null;
 
         // Show blocking region overlay only when the point is actually unstable (max excess > 0),
         // but apply hysteresis to avoid rapid toggling near the boundary.
@@ -289,13 +400,34 @@ export class CanvasVizPlayer {
           this.hoverBlockingMask = next;
           this.renderFrame(this.currentT);
         }
+
+        if (this.tooltipEl) {
+          if (info) {
+            const fmt =
+              this.tooltipFormatter ??
+              ((h: HoverInfo) =>
+                `${h.kind}  x=[${h.allocation.map((z) => (Number.isFinite(z) ? z.toFixed(2) : "NaN")).join(", ")}]\n` +
+                `maxExcess=${h.maxExcess.toFixed(2)}  blocker=${h.blockingCoalitionLabel}`);
+            this.setTooltipText(fmt(info));
+            this.setTooltipVisible(true);
+            this.moveTooltip(this.lastClientX, this.lastClientY);
+          } else {
+            this.setTooltipVisible(false);
+          }
+        }
         this.opts.onHover?.(info);
+      }
+
+      // Follow cursor even if the hovered object didn't change.
+      if (this.tooltipEl && this.tooltipFollowCursor && this.tooltipEl.style.display !== "none") {
+        this.moveTooltip(this.lastClientX, this.lastClientY);
       }
     };
 
     const onLeave = () => {
-      if (this.hoveredId !== null) {
-        this.hoveredId = null;
+      this.setTooltipVisible(false);
+      if (this.hoverActive) {
+        this.hoverActive = false;
         this.opts.onHover?.(null);
       }
       stableMask = null;
