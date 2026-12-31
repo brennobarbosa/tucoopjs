@@ -6,7 +6,7 @@ import type { NucleolusSteps, Round } from "./nucleolus.js";
 import { nucleolusSteps, settledReceives, sizeThenOrder } from "./nucleolus.js";
 import { clip, imputationVertices } from "./solutions.js";
 import type { Box, CommonOptions, Point } from "./stage.js";
-import { CORNERS, box, checked, drawCorners, exportSVG, html, label, mount, namesOf, numberFormat, outline, path, svg, toPoint, valueFields } from "./stage.js";
+import { CORNERS, box, checked, drawCorners, excessBar, excessRange, exportSVG, html, label, mount, namesOf, numberFormat, outline, path, svg, toPoint, valueFields } from "./stage.js";
 
 export type StepsOptions = CommonOptions & {
   /** Called after every change of the game. */
@@ -69,8 +69,9 @@ export function drawNucleolus(target: HTMLElement | string, input: GameInput, op
   figure.append(caption, controls, note);
   const fields = html("div");
   const list = html("ol");
+  const ranges = html("div", "ranges");
   if (options.controls !== false) side.append(html("h3", "", t.values), fields);
-  side.append(html("h3", "", t.steps), list);
+  side.append(html("h3", "", t.ranges), ranges, html("p", "hint", t.rangesHint), html("h3", "", t.steps), list);
 
   const last = () => steps?.rounds.length ?? 0;
   const names = (mask: number) => namesOf(game, t, mask);
@@ -90,14 +91,15 @@ export function drawNucleolus(target: HTMLElement | string, input: GameInput, op
       limit.textContent = "–";
       say(t.noSplit);
       list.replaceChildren();
+      ranges.replaceChildren();
       return;
     }
     const triangle = imputationVertices(game);
     scene.append(svg("path", { class: "triangle", d: outline }));
     drawCorners(scene, game, t, format, triangle);
 
-    // `position` 1.4 is 40% of the way through the second round.
-    const index = Math.min(Math.floor(position), last() - 1);
+    // `position` 1.4 is 40% of the way through the second round, and 1 is the end of the first.
+    const index = Math.max(0, Math.ceil(position) - 1);
     const round = steps.rounds[index];
     const progress = position - index;
     const finished = !round || progress >= 1;
@@ -114,8 +116,11 @@ export function drawNucleolus(target: HTMLElement | string, input: GameInput, op
     const done = position === last();
     const spot = done ? toPoint(game, steps.x) : null;
     if (spot) taken.push(box(spot.x - 10, spot.y - 10, 20, 20));
-    if (region.length > 1) scene.append(svg("path", { class: region.length === 2 ? "region thin" : "region", d: path(game, region) }));
+    const area = svg("path", { class: region.length === 2 ? "region thin" : "region", d: region.length > 1 ? path(game, region) : "" });
+    // The lines go over an area, but under a segment, which they would hide.
+    if (region.length > 2) scene.append(area);
     if (round && progress > 0) drawLimits(round, level, triangle, taken);
+    if (region.length === 2) scene.append(area);
     if (spot) {
       const mark = svg("circle", { cx: spot.x, cy: spot.y, r: 7.5, class: "mark" });
       mark.style.fill = "var(--s1)";
@@ -128,7 +133,25 @@ export function drawNucleolus(target: HTMLElement | string, input: GameInput, op
     else if (progress === 0) say(t.start);
     else if (!finished) say(t.lowering(index === 0));
     else say(`${t.stuck(format(round.level), index === 0)} ${index === last() - 1 ? t.only : t.tied}`);
+    renderRanges(format, region, excessRange(game, triangle), round ? level : undefined);
     renderRounds(format);
+  }
+
+  /** The dissatisfaction of each group in the splits that are still possible. */
+  function renderRanges(format: (x: number) => string, region: number[][], axis: [number, number], level?: number) {
+    const masks = Array.from({ length: game.values.length - 2 }, (_, k) => k + 1).sort(sizeThenOrder(3));
+    ranges.replaceChildren(
+      ...masks.flatMap((S) => {
+        const all = region.map((x) => game.values[S]! - received(x, S));
+        const [low, high] = [format(Math.min(...all)), format(Math.max(...all))];
+        const fixed = low === high;
+        return [
+          html("span", "", names(S)),
+          excessBar(axis, Math.min(...all), Math.max(...all), fixed ? "fixed" : "range", level),
+          html("span", "", fixed ? low : t.between(low, high)),
+        ];
+      })
+    );
   }
 
   /** Lines where the groups that decide the round reach the limit. */

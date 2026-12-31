@@ -5,7 +5,7 @@ import { members, withValue } from "./game.js";
 import { sizeThenOrder } from "./nucleolus.js";
 import { clip, complaints, corePolygon, equalSurplus, imputationVertices, isUnhappy, shapley } from "./solutions.js";
 import type { CommonOptions, Point } from "./stage.js";
-import { CORNERS, HEIGHT, WIDTH, box, checked, drawCorners, exportSVG, html, label, mount, namesOf, numberFormat, outline, overlap, svg, valueFields } from "./stage.js";
+import { CORNERS, HEIGHT, WIDTH, box, checked, drawCorners, excessBar, excessRange, exportSVG, html, label, mount, namesOf, numberFormat, outline, overlap, svg, valueFields } from "./stage.js";
 import * as stage from "./stage.js";
 
 export type DrawOptions = CommonOptions & {
@@ -99,6 +99,7 @@ export function draw(target: HTMLElement | string, input: GameInput, options: Dr
     handle.style.display = possible ? "" : "none";
     if (!possible) {
       scene.append(svg("path", { class: "border", d: outline }));
+      table.replaceChildren();
       say(false, t.noSplit);
       return;
     }
@@ -164,7 +165,7 @@ export function draw(target: HTMLElement | string, input: GameInput, options: Dr
       const why = t.unhappy(who, one, format(worst.worth), format(worst.receives));
       say(false, core.length ? why : `${why} ${t.emptyCore}`);
     }
-    renderTable(list);
+    renderTable(list, excessRange(shown, triangle));
   }
 
   function say(ok: boolean, text: string) {
@@ -173,14 +174,19 @@ export function draw(target: HTMLElement | string, input: GameInput, options: Dr
     if (message.textContent !== text) message.textContent = text;
   }
 
-  function renderTable(list: ReturnType<typeof complaints>) {
+  function renderTable(list: ReturnType<typeof complaints>, range: [number, number]) {
     const head = html("tr");
-    head.append(html("th"), html("th", "", t.receives), html("th", "", t.worth));
+    head.append(html("th"), html("th", "", t.receives), html("th", "", t.worth), html("th", "wide", t.dissatisfaction));
     const rows = [...list]
       .sort((a, b) => sizeThenOrder(3)(a.mask, b.mask))
       .map((c) => {
         const row = html("tr", isUnhappy(shown, c) ? "bad" : "");
         row.append(html("td", "", names(c.mask)), html("td", "", format(c.receives)), html("td", "", format(c.worth)));
+        const cell = html("td", "wide");
+        const line = html("div", "excess");
+        line.append(excessBar(range, 0, c.excess, isUnhappy(shown, c) ? "bad" : ""), html("span", "", format(c.excess)));
+        cell.append(line);
+        row.append(cell);
         return row;
       });
     table.replaceChildren(head, ...rows);

@@ -49,9 +49,18 @@ input[type=range]{width:100%;min-width:0;height:24px;accent-color:var(--ink-2);m
 input[type=number]{width:64px;font:inherit;font-variant-numeric:tabular-nums;text-align:right;color:inherit;background:var(--field);border:1px solid transparent;border-radius:6px;padding:3px 6px}
 input[type=number]:focus-visible{outline:2px solid var(--s1)}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
-td,th{padding:4px 0;text-align:right;font-weight:400}
+td,th{padding:4px 0 4px 10px;text-align:right;font-weight:400}
 th{color:var(--ink-2);font-size:12px}
-td:first-child,th:first-child{text-align:left}
+td:first-child,th:first-child{text-align:left;padding-left:0}
+.wide{width:50%;padding-left:14px}
+.excess{display:grid;grid-template-columns:1fr 44px;gap:8px;align-items:center}
+.track{position:relative;height:12px;min-width:50px}
+.bar{position:absolute;top:0;bottom:0;border-radius:2px;background:var(--ink-2);opacity:.55;min-width:3px;margin-left:-1.5px}
+.bar.bad{background:var(--bad);opacity:1}.bar.range{background:var(--s1);opacity:.45}.bar.fixed{background:var(--s1);opacity:1;min-width:8px;margin-left:-4px;border-radius:4px;z-index:1}
+.zero{position:absolute;top:-4px;bottom:-4px;width:1px;background:var(--ink-2)}
+.limit-line{position:absolute;top:-6px;bottom:-6px;width:2px;margin-left:-1px;background:var(--s2)}
+.ranges{display:grid;grid-template-columns:auto 1fr 84px;gap:9px 12px;align-items:center;font-variant-numeric:tabular-nums}
+.ranges>span:nth-child(3n){text-align:right;color:var(--ink-2);font-size:13px;white-space:nowrap}
 tr.bad td{color:var(--bad)}tr.bad td:first-child::before{content:"\\2715\\00a0"}
 button{font:inherit;font-size:13px;color:inherit;background:var(--field);border:0;border-radius:6px;padding:5px 12px;margin-top:10px;cursor:pointer}
 .controls{display:flex;gap:8px;align-items:center;margin-top:4px}

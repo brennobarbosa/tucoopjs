@@ -16,7 +16,8 @@ drawNucleolus("#nucleolus", game); // how the nucleolus is found, round by round
 
 - `draw` shows the core, the Shapley value and the equal surplus split. Changing a value updates the drawing, and
   the text says which group is dissatisfied and why.
-- `drawNucleolus` lowers the largest dissatisfaction allowed until a single split is left. The rounds are also
+- `drawNucleolus` lowers the largest dissatisfaction allowed until a single split is left, with bars for what is still
+  possible for each group. The rounds are also
   available as data, for up to 4 players, with `nucleolusSteps(parseGame(game))`.
 
 Both accept `lang` ("en" or "pt"), `theme` ("auto", "light" or "dark"), `controls` and `onChange`, and return an object

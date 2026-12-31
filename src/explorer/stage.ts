@@ -1,7 +1,7 @@
 /** Parts shared by the drawings of games with 3 players. */
 
 import type { Game, GameInput } from "./game.js";
-import { members, parseGame } from "./game.js";
+import { members, parseGame, received } from "./game.js";
 import { sizeThenOrder } from "./nucleolus.js";
 import { colors, drawingCss, pageCss } from "./style.js";
 import type { Lang, Text } from "./text.js";
@@ -174,4 +174,29 @@ export function valueFields(game: Game, t: Text, onChange: (mask: number, value:
     })
   );
   return fields;
+}
+
+/** Smallest and largest dissatisfaction that any group can have in the triangle. Zero is always included. */
+export function excessRange(game: Game, triangle: number[][]): [number, number] {
+  const all = triangle.flatMap((x) => game.values.slice(1, -1).map((v, k) => v - received(x, k + 1)));
+  return [Math.min(0, ...all), Math.max(0, ...all)];
+}
+
+/** Horizontal bar from `from` to `to`, on an axis that covers `range` and marks zero. */
+export function excessBar(range: [number, number], from: number, to: number, kind: string, limit?: number) {
+  const size = range[1] - range[0] || 1;
+  const at = (v: number) => (100 * (Math.min(range[1], Math.max(range[0], v)) - range[0])) / size;
+  const track = html("div", "track");
+  const bar = html("div", `bar ${kind}`);
+  bar.style.left = `${at(Math.min(from, to))}%`;
+  bar.style.width = `${Math.abs(at(to) - at(from))}%`;
+  const zero = html("div", "zero");
+  zero.style.left = `${at(0)}%`;
+  track.append(bar, zero);
+  if (limit !== undefined) {
+    const line = html("div", "limit-line");
+    line.style.left = `${at(limit)}%`;
+    track.append(line);
+  }
+  return track;
 }
