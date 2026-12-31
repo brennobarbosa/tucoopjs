@@ -16,13 +16,14 @@ export type GameInput = {
 
 export type Game = {
   readonly players: readonly string[];
-  /** Value of every coalition, indexed by bitmask. */
+  /** Value of every coalition, indexed by bitmask. The last one is the grand coalition. */
   readonly values: readonly number[];
 };
 
+/** Reads a game written by hand. Throws an error that explains the problem if it is not valid. */
 export function parseGame(input: GameInput): Game {
   if (typeof input !== "object" || input === null || typeof input.v !== "object" || input.v === null) {
-    throw new Error('Invalid game: expected an object like { v: { A: 1, AB: 3 } }');
+    throw new Error("Invalid game: expected an object like { v: { A: 1, AB: 3 } }");
   }
   const keys = Object.keys(input.v);
   const letters = input.players ? input.players.every((p) => p.length === 1) : !keys.some((k) => k.includes(","));
@@ -31,7 +32,9 @@ export function parseGame(input: GameInput): Game {
 
   const players = input.players ? [...input.players] : [...new Set(keys.flatMap(split))].sort();
   if (players.length < 1 || players.length > 12) {
-    throw new Error(`Invalid game: expected 1 to 12 players, got ${players.length}. For names with more than one letter, separate them with commas ("Ana,Bia")`);
+    throw new Error(
+      `Invalid game: expected 1 to 12 players, got ${players.length}. For names with more than one letter, separate them with commas ("Ana,Bia")`
+    );
   }
   if (new Set(players).size !== players.length) throw new Error("Invalid game: repeated player name");
 
@@ -57,15 +60,26 @@ export function parseGame(input: GameInput): Game {
   return { players, values };
 }
 
+/** Players of a coalition, as positions. */
 export const members = (mask: number, n: number): number[] =>
   Array.from({ length: n }, (_, i) => i).filter((i) => mask & (1 << i));
+
+/** Every coalition except the empty and the grand one. */
+export const coalitions = (game: Game): number[] =>
+  Array.from({ length: Math.max(0, game.values.length - 2) }, (_, k) => k + 1);
+
+/** Order for `sort`: small coalitions first, and then the order of the players. */
+export const bySize =
+  (game: Game) =>
+  (a: number, b: number): number =>
+    members(a, game.players.length).length - members(b, game.players.length).length || a - b;
 
 /** What the members of a coalition receive together. */
 export const received = (x: readonly number[], mask: number): number =>
   x.reduce((sum, xi, i) => (mask & (1 << i) ? sum + xi : sum), 0);
 
-export function withValue(game: Game, mask: number, value: number): Game {
-  const values = [...game.values];
-  values[mask] = value;
-  return { players: game.players, values };
-}
+/** The same game with another value for one coalition. */
+export const withValue = (game: Game, mask: number, value: number): Game => ({
+  players: game.players,
+  values: game.values.map((old, S) => (S === mask ? value : old)),
+});

@@ -49,6 +49,7 @@ nav:
   - Início: index.md
   - Guias:
       - Começando: guides/quickstart.md
+      - Desenhos interativos: guides/interactive.md
       - Demo: guides/demo.md
       - Especificação de animação: guides/animation_spec.md
       - Contrato de analysis: guides/analysis_contract.md
