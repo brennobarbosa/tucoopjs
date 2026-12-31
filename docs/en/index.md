@@ -1,6 +1,6 @@
 # tucoopjs
 
-`@tucoopjs/core` is a small visualization/player for cooperative TU games (contract-first).
+`tucoopjs` is a small visualization/player for cooperative TU games (contract-first).
 
 What you get:
 
@@ -12,13 +12,13 @@ What you get:
 ## Install
 
 ```bash
-npm i @tucoopjs/core
+npm i tucoopjs
 ```
 
 ## Quickstart
 
 ```js
-import { CanvasVizPlayer, parseAnimationSpec } from "@tucoopjs/core";
+import { CanvasVizPlayer, parseAnimationSpec } from "tucoopjs";
 
 const raw = await fetch("/spec.json").then((r) => r.json());
 const spec = parseAnimationSpec(raw);

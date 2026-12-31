@@ -1,7 +1,7 @@
 ﻿/**
  * Module: index
  *
- * Public entry point for @tucoopjs/core.
+ * Public entry point for tucoopjs.
  * Re-exports the player, drawing helpers, analysis helpers, and TypeScript contract types.
  * Also provides parseAnimationSpec(raw) for fast runtime validation with readable errors.
  */
@@ -272,3 +272,7 @@ export { draw } from "./explorer/draw.js";
 export type { Drawing, DrawOptions as ExplorerOptions } from "./explorer/draw.js";
 export { parseGame } from "./explorer/game.js";
 export type { Game, GameInput } from "./explorer/game.js";
+export { drawNucleolus } from "./explorer/steps.js";
+export type { StepsDrawing, StepsOptions } from "./explorer/steps.js";
+export { nucleolusSteps } from "./explorer/nucleolus.js";
+export type { NucleolusSteps, Round } from "./explorer/nucleolus.js";

@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
+import { nucleolusSteps } from "../dist/explorer/nucleolus.js";
 import { parseGame, members, received } from "../dist/explorer/game.js";
 import { clip, complaints, corePolygon, equalSurplus, imputationVertices, isUnhappy, shapley } from "../dist/explorer/solutions.js";
 
@@ -77,4 +79,29 @@ test("the worst complaint comes first", () => {
   const [worst] = complaints(gas, [20, 30, 50]);
   assert.deepEqual(worst, { mask: 3, worth: 70, receives: 50, excess: 20 });
   assert.equal(clip([[0], [2]], (x) => x[0] - 1, 0).length, 2);
+});
+
+const reference = JSON.parse(readFileSync(new URL("./nucleolus.json", import.meta.url), "utf8"));
+test(`nucleolus: same result as tucoopy in ${reference.length} games with 2 to 4 players`, () => {
+  for (const { v, x } of reference) {
+    const n = Math.log2(v.length);
+    const steps = nucleolusSteps({ players: ["A", "B", "C", "D"].slice(0, n), values: v });
+    const scale = Math.max(...v.map(Math.abs)) || 1;
+    steps.x.forEach((xi, i) => assert.ok(Math.abs(xi - x[i]) < 1e-7 * scale, `${v}: ${steps.x} != ${x}`));
+  }
+});
+
+test("rounds of the nucleolus, as worked out by hand in the documentation", () => {
+  const { x, rounds } = nucleolusSteps(parseGame({ v: { AB: 60, AC: 40, BC: 20, ABC: 100 } }));
+  close(x, [50, 30, 20]);
+  close(rounds.map((r) => r.level), [-20, -30]);
+  assert.deepEqual(rounds.map((r) => r.settled), [[3, 4], [2, 5, 6]]);
+  assert.equal(rounds[0].region.length, 2);
+  assert.equal(rounds[1].region.length, 1);
+});
+
+test("nucleolus of games without rounds and without imputations", () => {
+  assert.deepEqual(nucleolusSteps(parseGame({ v: { A: 1, B: 1, C: 1, ABC: 3 } })), { x: [1, 1, 1], rounds: [] });
+  assert.equal(nucleolusSteps(parseGame({ v: { A: 2, B: 2, AB: 1 } })), null);
+  assert.throws(() => nucleolusSteps(parseGame({ v: { ABCDE: 1 } })), /at most 4/);
 });

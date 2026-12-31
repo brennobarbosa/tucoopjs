@@ -1,19 +1,14 @@
 /** Interactive drawing of a cooperative game: `draw(element, { v: { A: 1, AB: 3, ABC: 6 } })`. */
 
 import type { Game, GameInput } from "./game.js";
-import { members, parseGame, withValue } from "./game.js";
+import { members, withValue } from "./game.js";
+import { sizeThenOrder } from "./nucleolus.js";
 import { clip, complaints, corePolygon, equalSurplus, imputationVertices, isUnhappy, shapley } from "./solutions.js";
-import { colors, drawingCss, pageCss } from "./style.js";
-import type { Lang } from "./text.js";
-import { joinNames, texts } from "./text.js";
+import type { CommonOptions, Point } from "./stage.js";
+import { CORNERS, HEIGHT, WIDTH, box, checked, drawCorners, exportSVG, html, label, mount, namesOf, numberFormat, outline, overlap, svg, valueFields } from "./stage.js";
+import * as stage from "./stage.js";
 
-export type DrawOptions = {
-  /** Language of the interface. Default: the language of the page, or English. */
-  lang?: Lang;
-  /** Colors. Default: "auto", which follows the system. */
-  theme?: "auto" | "light" | "dark";
-  /** Show the fields that change the game. Default: true. */
-  controls?: boolean;
+export type DrawOptions = CommonOptions & {
   /** Initial split. Default: the Shapley value. */
   allocation?: number[];
   /** Called after every change of the game or of the split. */
@@ -30,39 +25,8 @@ export type Drawing = {
   destroy(): void;
 };
 
-type Point = { x: number; y: number };
-
-const WIDTH = 460;
-const HEIGHT = 420;
-/** Screen positions of the splits in which one player receives as much as possible. */
-const CORNERS: Point[] = [
-  { x: 230, y: 44 },
-  { x: 40, y: 373 },
-  { x: 420, y: 373 },
-];
-const NS = "http://www.w3.org/2000/svg";
-
-function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number> = {}, text?: string) {
-  const el = document.createElementNS(NS, tag);
-  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
-  if (text !== undefined) el.textContent = text;
-  return el;
-}
-
-function html<K extends keyof HTMLElementTagNameMap>(tag: K, className = "", text?: string) {
-  const el = document.createElement(tag);
-  if (className) el.className = className;
-  if (text !== undefined) el.textContent = text;
-  return el;
-}
-
 export function draw(target: HTMLElement | string, input: GameInput, options: DrawOptions = {}): Drawing {
-  const found = typeof target === "string" ? document.querySelector<HTMLElement>(target) : target;
-  if (!found) throw new Error(`draw: element not found: ${String(target)}`);
-  const host = found;
-  const lang = options.lang ?? (document.documentElement.lang.toLowerCase().startsWith("pt") ? "pt" : "en");
-  const t = texts[lang];
-
+  const { lang, t, root, figure, side, drawing } = mount(target, options);
   let game = checked(input);
   let initial = game;
   let shown = game; // what is on screen; follows `game` during transitions
@@ -70,11 +34,6 @@ export function draw(target: HTMLElement | string, input: GameInput, options: Dr
   let animation = 0;
 
   // ---- page ----
-  const root = host.shadowRoot ?? host.attachShadow({ mode: "open" });
-  const wrap = html("div", "wrap");
-  const layout = html("div", options.controls === false ? "root plain" : "root");
-  const figure = html("div", "figure");
-  const drawing = svg("svg", { viewBox: `0 0 ${WIDTH} ${HEIGHT}`, role: "group" });
   const scene = svg("g");
   const handle = svg("g", { class: "handle", tabindex: 0, role: "slider", "aria-label": t.yours });
   handle.append(svg("circle", { r: 22, fill: "transparent" }), svg("circle", { r: 16, class: "ring" }), svg("circle", { r: 10.5, class: "rim" }), svg("circle", { r: 10.5, class: "knob" }));
@@ -93,43 +52,23 @@ export function draw(target: HTMLElement | string, input: GameInput, options: Dr
     item.append(key, name);
     legend.append(item);
   }
-  figure.append(drawing, legend, status);
-  const side = html("div", "side");
-  const fields = html("div", "values");
+  figure.append(legend, status);
+  const fields = html("div");
   const table = html("table");
   const reset = html("button", "", t.reset);
   reset.type = "button";
   side.append(html("h3", "", t.values), fields, html("h3", "", t.split), table, html("p", "hint", t.drag), reset);
-  layout.append(figure);
-  if (options.controls !== false) layout.append(side);
-  wrap.append(layout);
-  const style = html("style");
-  style.textContent = pageCss(options.theme ?? "auto");
-  root.replaceChildren(style, wrap);
+  if (options.controls === false) side.remove();
 
   // ---- numbers ----
   const all = () => shown.values.length - 1;
-  const digits = () => {
-    const size = Math.max(...game.values.map(Math.abs), 1e-9);
-    return Math.max(0, Math.min(12, 3 - Math.floor(Math.log10(size))));
-  };
-  const format = (x: number) => {
-    const d = digits();
-    return (Math.abs(x) < 0.5 * 10 ** -d ? 0 : x).toLocaleString(lang, { maximumFractionDigits: d });
-  };
-  const names = (mask: number) => joinNames(t, members(mask, game.players.length).map((i) => game.players[i]!));
+  const format = (x: number) => numberFormat(game, lang)(x);
+  const names = (mask: number) => namesOf(game, t, mask);
 
   // ---- geometry: a split is a weighted average of the corners ----
   const alone = () => shown.players.map((_, i) => shown.values[1 << i]!);
   const rest = () => shown.values[all()]! - alone().reduce((a, b) => a + b, 0);
-  const toPoint = (x: readonly number[]): Point => {
-    const [l, r] = [alone(), rest()];
-    const w = r > 1e-12 ? x.map((xi, i) => (xi - l[i]!) / r) : x.map(() => 1 / 3);
-    return {
-      x: w.reduce((s, wi, i) => s + wi * CORNERS[i]!.x, 0),
-      y: w.reduce((s, wi, i) => s + wi * CORNERS[i]!.y, 0),
-    };
-  };
+  const toPoint = (x: readonly number[]) => stage.toPoint(shown, x);
   /** Closest split inside the triangle. */
   const toSplit = (p: Point): number[] => {
     const [a, b, c] = CORNERS as [Point, Point, Point];
@@ -150,8 +89,7 @@ export function draw(target: HTMLElement | string, input: GameInput, options: Dr
     const [l, r] = [alone(), Math.max(0, rest())];
     return w.map((wi, i) => l[i]! + r * Math.max(0, wi - shift));
   };
-  const path = (polygon: number[][]) =>
-    `${polygon.map(toPoint).map((p, k) => `${k ? "L" : "M"}${p.x.toFixed(2)} ${p.y.toFixed(2)}`).join("")}Z`;
+  const path = (polygon: number[][]) => stage.path(shown, polygon);
 
   // ---- drawing ----
   function render() {
@@ -160,11 +98,10 @@ export function draw(target: HTMLElement | string, input: GameInput, options: Dr
     const possible = triangle.length > 0;
     handle.style.display = possible ? "" : "none";
     if (!possible) {
-      scene.append(svg("path", { class: "border", d: `M${CORNERS.map((p) => `${p.x} ${p.y}`).join("L")}Z` }));
+      scene.append(svg("path", { class: "border", d: outline }));
       say(false, t.noSplit);
       return;
     }
-    const outline = `M${CORNERS.map((p) => `${p.x} ${p.y}`).join("L")}Z`;
     scene.append(svg("path", { class: "triangle", d: outline }));
 
     const list = complaints(shown, split);
@@ -187,14 +124,7 @@ export function draw(target: HTMLElement | string, input: GameInput, options: Dr
       scene.append(svg("path", { class: "border", d: `M${p.x} ${p.y}L${q.x} ${q.y}` }));
     }
 
-    CORNERS.forEach((p, i) => {
-      const y = i === 0 ? p.y - 24 : p.y + 20;
-      const anchor = "middle";
-      scene.append(
-        svg("text", { x: p.x, y, "text-anchor": anchor, class: "name" }, shown.players[i]!),
-        svg("text", { x: p.x, y: y + 15, "text-anchor": anchor, class: "sub" }, t.atMost(format(triangle[i]![i]!)))
-      );
-    });
+    drawCorners(scene, shown, t, format, triangle);
 
     const at = toPoint(split);
     const taken = [box(at.x - 14, at.y - 14, 28, 28)];
@@ -213,7 +143,7 @@ export function draw(target: HTMLElement | string, input: GameInput, options: Dr
       mark.style.fill = `var(${color})`;
       mark.append(svg("title", {}, `${name}: ${x.map((xi, i) => `${shown.players[i]} ${format(xi)}`).join(", ")}`));
       scene.append(mark);
-      label(name, p, taken);
+      label(scene, name, p, taken);
     }
     if (unhappy) {
       const zone = clip(triangle, (x) => worst.worth - members(worst.mask, 3).reduce((s, i) => s + x[i]!, 0), 0).map(toPoint);
@@ -237,26 +167,6 @@ export function draw(target: HTMLElement | string, input: GameInput, options: Dr
     renderTable(list);
   }
 
-  function label(text: string, p: Point, taken: Box[]) {
-    const w = text.length * 6.9;
-    const options = [
-      { x: p.x + 12, y: p.y - 8, anchor: "start", tx: p.x + 12, ty: p.y + 4.5 },
-      { x: p.x - 12 - w, y: p.y - 8, anchor: "end", tx: p.x - 12, ty: p.y + 4.5 },
-      { x: p.x - w / 2, y: p.y - 28, anchor: "middle", tx: p.x, ty: p.y - 14 },
-      { x: p.x - w / 2, y: p.y + 12, anchor: "middle", tx: p.x, ty: p.y + 24 },
-      { x: p.x + 8, y: p.y - 32, anchor: "start", tx: p.x + 8, ty: p.y - 18 },
-      { x: p.x + 8, y: p.y + 16, anchor: "start", tx: p.x + 8, ty: p.y + 28 },
-    ];
-    const cost = (o: (typeof options)[number]) => {
-      const b = box(o.x, o.y, w, 17);
-      const out = Math.max(0, -b.x) + Math.max(0, b.x + b.w - WIDTH);
-      return out * 100 + taken.reduce((s, other) => s + overlap(b, other), 0);
-    };
-    const best = options.reduce((a, b) => (cost(b) < cost(a) ? b : a));
-    taken.push(box(best.x, best.y, w, 17));
-    scene.append(svg("text", { x: best.tx, y: best.ty, "text-anchor": best.anchor, class: "halo" }, text));
-  }
-
   function say(ok: boolean, text: string) {
     status.classList.toggle("bad", !ok);
     icon.textContent = ok ? "✓" : "✕";
@@ -267,7 +177,7 @@ export function draw(target: HTMLElement | string, input: GameInput, options: Dr
     const head = html("tr");
     head.append(html("th"), html("th", "", t.receives), html("th", "", t.worth));
     const rows = [...list]
-      .sort((a, b) => members(a.mask, 3).length - members(b.mask, 3).length || a.mask - b.mask)
+      .sort((a, b) => sizeThenOrder(3)(a.mask, b.mask))
       .map((c) => {
         const row = html("tr", isUnhappy(shown, c) ? "bad" : "");
         row.append(html("td", "", names(c.mask)), html("td", "", format(c.receives)), html("td", "", format(c.worth)));
@@ -277,41 +187,8 @@ export function draw(target: HTMLElement | string, input: GameInput, options: Dr
   }
 
   // ---- changing the game ----
-  function buildFields() {
-    const top = Math.max(...game.values.map(Math.abs), 1) * 1.25;
-    const step = 10 ** Math.floor(Math.log10(top) - 1.3);
-    const low = Math.min(0, ...game.values);
-    const masks = Array.from({ length: all() }, (_, k) => k + 1).sort(
-      (a, b) => members(a, 3).length - members(b, 3).length || a - b
-    );
-    fields.replaceChildren(
-      ...masks.flatMap((mask) => {
-        const name = html("label", "", names(mask));
-        const range = html("input");
-        const number = html("input");
-        range.type = "range";
-        number.type = "number";
-        range.min = String(low);
-        range.max = String(Math.ceil(top / step) * step);
-        range.step = String(step);
-        number.step = "any";
-        number.id = `v${mask}`;
-        name.htmlFor = number.id;
-        range.setAttribute("aria-label", names(mask));
-        range.value = number.value = String(game.values[mask]);
-        range.addEventListener("input", () => {
-          number.value = range.value;
-          change(withValue(game, mask, range.valueAsNumber), false);
-        });
-        number.addEventListener("input", () => {
-          if (!Number.isFinite(number.valueAsNumber)) return;
-          range.value = number.value;
-          change(withValue(game, mask, number.valueAsNumber), true);
-        });
-        return [name, range, number];
-      })
-    );
-  }
+  const buildFields = () =>
+    fields.replaceChildren(valueFields(game, t, (mask, value, typed) => change(withValue(game, mask, value), typed)));
 
   /** Moves to another game, keeping the split at the same place of the triangle. */
   function change(next: Game, smooth: boolean) {
@@ -412,24 +289,13 @@ export function draw(target: HTMLElement | string, input: GameInput, options: Dr
       shown = game;
       move(next);
     },
-    toSVG() {
-      const copy = drawing.cloneNode(true) as SVGSVGElement;
-      copy.setAttribute("xmlns", NS);
-      const isDark = options.theme === "dark" || (options.theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
-      copy.prepend(svg("style", {}, `svg{${isDark ? colors.dark : colors.light}}${drawingCss}`));
-      return new XMLSerializer().serializeToString(copy);
-    },
+    toSVG: () => exportSVG(drawing, options.theme),
     destroy() {
       cancelAnimationFrame(animation);
       root.replaceChildren();
     },
   };
 }
-
-type Box = { x: number; y: number; w: number; h: number };
-const box = (x: number, y: number, w: number, h: number): Box => ({ x, y, w, h });
-const overlap = (a: Box, b: Box) =>
-  Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 
 function checkedSplit(game: Game, x: readonly number[]): number[] {
   if (x.length !== 3 || !x.every(Number.isFinite)) throw new Error("Invalid split: expected 3 finite numbers");
@@ -439,10 +305,4 @@ function checkedSplit(game: Game, x: readonly number[]): number[] {
     throw new Error(`Invalid split: the parts add up to ${sum}, but the whole group is worth ${total}`);
   }
   return [...x];
-}
-
-function checked(input: GameInput): Game {
-  const game = parseGame(input);
-  if (game.players.length !== 3) throw new Error(`draw: only games with 3 players can be drawn for now (got ${game.players.length})`);
-  return game;
 }

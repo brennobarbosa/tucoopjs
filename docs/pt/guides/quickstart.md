@@ -3,7 +3,7 @@
 ## Instalação
 
 ```bash
-npm i @tucoopjs/core
+npm i tucoopjs
 ```
 
 Este pacote é ESM (`"type": "module"`).
@@ -11,7 +11,7 @@ Este pacote é ESM (`"type": "module"`).
 ## Parse + play
 
 ```js
-import { CanvasVizPlayer, parseAnimationSpec } from "@tucoopjs/core";
+import { CanvasVizPlayer, parseAnimationSpec } from "tucoopjs";
 
 const raw = await fetch("/spec.json").then((r) => r.json());
 const spec = parseAnimationSpec(raw);
@@ -53,12 +53,12 @@ npm i ajv
 Depois:
 
 ```js
-import { assertAnimationSpecSchema } from "@tucoopjs/core/validate";
+import { assertAnimationSpecSchema } from "tucoopjs/validate";
 
 const raw = JSON.parse(fs.readFileSync("spec.json", "utf8"));
 const spec = await assertAnimationSpecSchema(raw);
 ```
 
 Notas:
-- `@tucoopjs/core/validate` é **só Node** (lê os schemas do disco).
+- `tucoopjs/validate` é **só Node** (lê os schemas do disco).
 - No browser, prefira `parseAnimationSpec(raw)` (rápido, sem deps) ou valide com Ajv usando os schemas do pacote.

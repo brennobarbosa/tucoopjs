@@ -7,8 +7,8 @@ The canonical contract is `AnimationSpec` (JSON) + its JSON Schema.
 - `schema/tucoop-animation.schema.json` (full spec)
 - `schema/tucoop-game.schema.json` (game-only)
 
-In a project that depends on `@tucoopjs/core`, these live under:
-- `node_modules/@tucoopjs/core/schema/`
+In a project that depends on `tucoopjs`, these live under:
+- `node_modules/tucoopjs/schema/`
 
 ## Minimal example (game-only)
 

@@ -10,6 +10,9 @@ text{font:13px system-ui,sans-serif;fill:var(--ink)}
 .border{stroke:var(--ink-2);stroke-width:1;stroke-dasharray:3 4;fill:none;opacity:.6}
 .core{fill:var(--core);fill-opacity:.25;stroke:var(--core);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
 .zone{fill:var(--bad);fill-opacity:.13}
+.region{fill:var(--s1);fill-opacity:.3;stroke:var(--s1);stroke-width:2.5;stroke-linejoin:round}
+.region.thin{fill:none;stroke-width:7;stroke-linecap:round}
+.limit{stroke:var(--s2);stroke-width:2.5;fill:none}
 .halo{paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
 .mark{stroke:var(--surface);stroke-width:2}
 .rim{fill:none;stroke:var(--surface);stroke-width:7}
@@ -51,6 +54,16 @@ th{color:var(--ink-2);font-size:12px}
 td:first-child,th:first-child{text-align:left}
 tr.bad td{color:var(--bad)}tr.bad td:first-child::before{content:"\\2715\\00a0"}
 button{font:inherit;font-size:13px;color:inherit;background:var(--field);border:0;border-radius:6px;padding:5px 12px;margin-top:10px;cursor:pointer}
+.controls{display:flex;gap:8px;align-items:center;margin-top:4px}
+.controls button{margin:0;white-space:nowrap}.controls button:disabled{opacity:.45;cursor:default}
+.controls input{flex:1}
+.primary{background:var(--ink);color:var(--surface)}
+.caption{display:flex;justify-content:space-between;gap:12px;color:var(--ink-2);font-size:13px;min-height:1.5em}
+.caption b{color:var(--ink);font-size:18px;font-variant-numeric:tabular-nums}
+.note{min-height:6em;margin:10px 0 0}
+ol{list-style:none;margin:0;padding:0}
+ol li{padding:8px 0;border-top:1px solid var(--line)}ol li.later{opacity:.35}
+ol strong{font-weight:600}ol span{color:var(--ink-2)}ol div{font-variant-numeric:tabular-nums}
 button:focus-visible{outline:2px solid var(--s1)}
 .hint{color:var(--ink-2);font-size:12px;margin:4px 0 0}
 @container (max-width:600px){.root{grid-template-columns:1fr}}
