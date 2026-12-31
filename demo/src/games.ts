@@ -33,6 +33,21 @@ export const companyWithUnknowns: IncompleteGameInput = {
   v: { ...company.v, "Ana,Caio": null, "Bia,Caio": null },
 };
 
+/** The same partners, with one more. */
+export const largerCompany: GameInput = {
+  players: [...PLAYERS, "Davi"],
+  v: {
+    ...company.v,
+    "Ana,Davi": 30,
+    "Bia,Davi": 20,
+    "Caio,Davi": 10,
+    "Ana,Bia,Davi": 90,
+    "Ana,Caio,Davi": 70,
+    "Bia,Caio,Davi": 50,
+    "Ana,Bia,Caio,Davi": 140,
+  },
+};
+
 /** Parliaments with three parties. A group is worth 1 if it has the majority, and 0 if not. */
 export const votes = [
   [50, 49, 1],

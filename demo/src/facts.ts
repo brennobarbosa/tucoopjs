@@ -1,7 +1,7 @@
 /** What the texts of the demo page say about a game: names, amounts and whether there is a stable split. */
 
 import { nucleolusSteps } from "../../src/explorer/index.js";
-import type { Game, IncompleteGame } from "../../src/explorer/index.js";
+import type { FourDrawing, Game, IncompleteGame } from "../../src/explorer/index.js";
 import type { Lang } from "./texts.js";
 
 /** Pairs of players, each with the player who is left out. */
@@ -35,6 +35,26 @@ export function negotiationFactsOf({ players, values }: IncompleteGame, lang: La
     apart: format(first + second),
     /** Least and most that the first player can receive, or null if there is no zone of agreement. */
     zone: first + second <= together ? [format(first), format(together - second)] : null,
+  };
+}
+
+/** Facts about the cut of a game with 4 players: who has the amount fixed, and what is left for the others. */
+export function cutFactsOf(
+  { game: { players, values }, allocation, fixed }: Pick<FourDrawing, "game" | "allocation" | "fixed">,
+  lang: Lang
+) {
+  const { format } = new Intl.NumberFormat(lang, { maximumFractionDigits: 1 });
+  const list = new Intl.ListFormat(lang, { type: "conjunction" });
+  const total = values.at(-1)!;
+  const amount = allocation[players.indexOf(fixed)];
+  return {
+    newcomer: players[3],
+    everyone: list.format(players),
+    total: format(total),
+    fixed,
+    amount: format(amount),
+    others: list.format(players.filter((player) => player !== fixed)),
+    rest: format(total - amount),
   };
 }
 
@@ -94,4 +114,5 @@ export function factsOf({ players, values: known }: IncompleteGame, lang: Lang) 
 }
 
 export type Facts = ReturnType<typeof factsOf>;
+export type CutFacts = ReturnType<typeof cutFactsOf>;
 export type NegotiationFacts = ReturnType<typeof negotiationFactsOf>;

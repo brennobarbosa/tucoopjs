@@ -1,6 +1,7 @@
 /** Drawings written in the HTML of a page: `<div data-drawing="nucleolus" data-game='{ "v": { "AB": 1 } }'></div>`. */
 
 import { draw } from "./draw.js";
+import { drawFour } from "./four.js";
 import { drawIncomplete } from "./incomplete-drawing.js";
 import { drawNegotiation } from "./negotiation.js";
 import { drawNucleolus } from "./nucleolus-tutorial.js";
@@ -13,12 +14,13 @@ const drawings = {
   shapley: drawShapley,
   nucleolus: drawNucleolus,
   incomplete: drawIncomplete,
+  four: drawFour,
 };
 
 /**
  * Makes the drawings described in the HTML. Elements that already have one are skipped.
  *
- * - `data-drawing`: `core`, `negotiation`, `shapley`, `nucleolus` or `incomplete`.
+ * - `data-drawing`: `core`, `negotiation`, `shapley`, `nucleolus`, `incomplete` or `four`.
  * - `data-game`: the game, in JSON, as the drawing functions receive it.
  * - `data-options`: the options, in JSON. Optional.
  *

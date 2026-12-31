@@ -81,6 +81,16 @@ const en = {
   noZopa: (together: string, apart: string) =>
     `There is no ZOPA: together they are worth ${together}, less than the ${apart} of the two alternatives.`,
   already: "Only one split gives each player at least what they are worth alone. It is the nucleolus.",
+  everySplit: "Every split among the four",
+  solid: "Solid with every split. Use the left and right arrow keys to turn it.",
+  turn: "Drag to the sides to turn it.",
+  fix: "Fix the amount of",
+  cut: "The cut",
+  cutAt: (who: string, x: string) => `The cut where ${who} receives ${x}`,
+  leaves: (who: string, x: string, rest: string, others: string) =>
+    `${who} receives ${x}, which leaves ${rest} for ${others}.`,
+  amountOf: (who: string) => `What ${who} receives`,
+  reach: "The green strip marks the amounts whose cut passes through the core.",
 };
 
 const pt: typeof en = {
@@ -166,6 +176,15 @@ const pt: typeof en = {
   noZopa: (together, apart) =>
     `Não há ZOPA: em conjunto valem ${together}, menos que os ${apart} das duas alternativas somadas.`,
   already: "Só uma divisão dá a cada jogador pelo menos o que ele vale por conta própria. Ela é o nucleolus.",
+  everySplit: "Todas as divisões entre os quatro",
+  solid: "Sólido com todas as divisões. Use as setas para a esquerda e para a direita para girar.",
+  turn: "Arraste para os lados para girar.",
+  fix: "Fixar a parte de",
+  cut: "O corte",
+  cutAt: (who, x) => `O corte em que ${who} recebe ${x}`,
+  leaves: (who, x, rest, others) => `${who} recebe ${x}, e sobram ${rest} para ${others}.`,
+  amountOf: (who) => `Quanto ${who} recebe`,
+  reach: "A faixa verde marca os valores cujo corte passa pelo núcleo.",
 };
 
 export type Text = typeof en;
