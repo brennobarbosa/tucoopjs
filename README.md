@@ -18,7 +18,7 @@ drawIncomplete("#unknown", { v: { AB: 60, AC: null, BC: null, ABC: 100 } }); // 
 ```
 
 `v` has the value of each group; groups left out are worth 0. Names with more than one letter are separated by commas:
-`{ "Ana,Bia": 60 }`. `drawNegotiation` is for 2 players, and the other drawings are for 3.
+`{ "Ana,Bia": 60 }`. `drawNegotiation` is for 2 players, `drawFour` is for 4, and the other drawings are for 3.
 
 - `drawNegotiation` shows the alternative of each side without an agreement (BATNA) and the agreements that suit both
   (ZOPA).
@@ -26,6 +26,8 @@ drawIncomplete("#unknown", { v: { AB: 60, AC: null, BC: null, ABC: 100 } }); // 
   the text says which group is dissatisfied and why.
 - `drawShapley` makes the players arrive in every possible order, and averages what they add.
 - `drawIncomplete` shows the splits that are stable whatever the unknown values are, and the ones that depend on them.
+- `drawFour` shows the core of 4 players in 3D, and a cut of it, with the amount of one player fixed, where the split can
+  be dragged.
 - `drawNucleolus` lowers the largest dissatisfaction allowed until a single split is left, with bars for what is still
   possible for each group. The rounds are also
   available as data, for up to 4 players, with `nucleolusSteps(parseGame(game))`.

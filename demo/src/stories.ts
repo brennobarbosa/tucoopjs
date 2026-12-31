@@ -2,16 +2,17 @@
 
 import {
   draw,
+  drawFour,
   drawIncomplete,
   drawNegotiation,
   drawNucleolus,
   drawShapley,
   parseGame,
 } from "../../src/explorer/index.js";
-import type { Assumption, GameInput, IncompleteGame } from "../../src/explorer/index.js";
+import type { Assumption, FourDrawing, GameInput, IncompleteGame } from "../../src/explorer/index.js";
 import { chip, element, setActive, write } from "./dom.js";
-import { factsOf, negotiationFactsOf } from "./facts.js";
-import { company, companyWithUnknowns, estates, houseGame, partnership, votes } from "./games.js";
+import { cutFactsOf, factsOf, negotiationFactsOf } from "./facts.js";
+import { company, companyWithUnknowns, estates, houseGame, largerCompany, partnership, votes } from "./games.js";
 import type { Lang } from "./texts.js";
 import { texts } from "./texts.js";
 
@@ -64,6 +65,12 @@ export function createStories(lang: Lang): HTMLElement[] {
       const versions = createVersions(stories.nucleolus.choose, estates, ({ game }) => drawing.setGame(game));
       place.before(versions.element);
       show(drawing);
+    }),
+
+    createStory(stories.four, (place, tell) => {
+      const show = (state: Pick<FourDrawing, "game" | "allocation" | "fixed">) =>
+        tell(stories.four.text(cutFactsOf(state, lang)));
+      show(drawFour(place, largerCompany, { lang, onChange: show }));
     }),
 
     createStory(stories.unknown, (place, tell) => {

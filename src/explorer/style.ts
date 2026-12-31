@@ -36,6 +36,10 @@ text{font:13px system-ui,sans-serif;fill:var(--ink)}
 .region{fill:var(--s1);fill-opacity:.3;stroke:var(--s1);stroke-width:2.5;stroke-linejoin:round}
 .region.thin{fill:none;stroke-width:7;stroke-linecap:round}
 .limit{stroke:var(--s2);stroke-width:2.5;fill:none}
+.edge{fill:none;stroke:var(--ink-2);stroke-width:1.5;stroke-linejoin:round}.edge.hidden{stroke-dasharray:3 4;opacity:.6}
+.plane{fill:var(--s1);fill-opacity:.12;stroke:var(--s1);stroke-width:1.5;stroke-linejoin:round}
+.facet,.slice{fill:var(--core);stroke:var(--core);stroke-linejoin:round;stroke-linecap:round}
+.facet.back{fill-opacity:.1;stroke-opacity:.35}.slice{fill-opacity:.5;stroke-width:2.5}
 .halo{paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
 .order{fill:var(--s2)}
 .mark{stroke:var(--surface);stroke-width:2}
@@ -48,6 +52,11 @@ export const pageCss = (theme: "auto" | "light" | "dark") => `
 *{box-sizing:border-box}
 .root{display:grid;grid-template-columns:minmax(300px,1.35fr) minmax(250px,1fr);gap:8px 28px;font:14px/1.45 system-ui,sans-serif;color:var(--ink);align-items:start}
 .root.plain{grid-template-columns:1fr}
+.root.four{grid-template-columns:1fr 1fr}.root.four>*{min-width:0}.across{grid-column:1/-1}
+.four h3{margin-top:0}.choice>span{align-self:center}
+.solid{touch-action:pan-y;cursor:grab;border-radius:6px}.solid:active{cursor:grabbing}.solid:focus{outline:none}.solid:focus-visible{outline:2px solid var(--s1)}
+.amount{margin:0 0 6px;font-weight:600}
+.reach{position:relative;height:5px;margin:0 8px}.reach div{position:absolute;height:100%;min-width:3px;border-radius:3px;background:var(--core)}
 .figure{min-width:0}
 svg{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none;overflow:visible}
 ${drawingCss}
@@ -105,5 +114,5 @@ ol li{padding:8px 0;border-top:1px solid var(--line)}ol li.later{opacity:.35}
 ol strong{font-weight:600}ol span{color:var(--ink-2)}ol div{font-variant-numeric:tabular-nums}
 button:focus-visible{outline:2px solid var(--s1)}
 .hint{color:var(--ink-2);font-size:12px;margin:4px 0 0}
-@container (max-width:600px){.root{grid-template-columns:1fr}}
+@container (max-width:600px){.root,.root.four{grid-template-columns:1fr}}
 .wrap{container-type:inline-size}`;

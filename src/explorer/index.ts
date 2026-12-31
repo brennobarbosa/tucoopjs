@@ -5,6 +5,8 @@ export type { Drawing, DrawOptions as ExplorerOptions } from "./draw.js";
 export type { CommonOptions } from "./panel.js";
 export { parseGame } from "./game.js";
 export type { Game, GameInput } from "./game.js";
+export { drawFour } from "./four.js";
+export type { FourDrawing, FourOptions } from "./four.js";
 export { drawIncomplete } from "./incomplete-drawing.js";
 export type { IncompleteDrawing, IncompleteOptions } from "./incomplete-drawing.js";
 export { parseIncompleteGame } from "./incomplete.js";

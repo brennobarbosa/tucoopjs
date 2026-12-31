@@ -4,23 +4,23 @@ import type { Animation } from "./animation.js";
 import { animate, prefersStillness } from "./animation.js";
 import { button, html, svg } from "./dom.js";
 import type { Game, GameInput } from "./game.js";
-import { bySize, interpolate, received, withValue } from "./game.js";
+import { interpolate, received, withValue } from "./game.js";
 import { DraggablePoint } from "./handle.js";
 import { Labels } from "./labels.js";
-import type { CommonOptions, Format, Range } from "./panel.js";
+import type { CommonOptions, Format } from "./panel.js";
 import {
   Status,
+  checkedSplit,
   createLegend,
   createPanel,
   describeComplaint,
   describeSplit,
   drawTriangle,
-  excessBar,
-  excessRange,
   exportSVG,
   namesOf,
   numberFormat,
   parseDrawable,
+  renderExcesses,
   valueFields,
 } from "./panel.js";
 import type { Point } from "./simplex.js";
@@ -219,7 +219,7 @@ class Explorer implements Drawing {
     } else {
       this.status.say("good", text.stable);
     }
-    this.renderTable(list, excessRange(this.shown, triangle), format);
+    renderExcesses(this.table, this.shown, text, format, list, triangle);
   }
 
   /** The splits in which a coalition would leave. */
@@ -268,36 +268,6 @@ class Explorer implements Drawing {
     }
   }
 
-  private renderTable(list: Complaint[], axis: Range, format: Format): void {
-    const { text } = this.panel;
-    const head = html("tr");
-    head.append(
-      html("th"),
-      html("th", "", text.receives),
-      html("th", "", text.worth),
-      html("th", "wide", text.dissatisfaction)
-    );
-    const inOrder = [...list].sort((a, b) => bySize(this.shown)(a.mask, b.mask));
-    const rows = inOrder.map((complaint) => {
-      const { mask, receives, worth, excess } = complaint;
-      const kind = isUnhappy(this.shown, complaint) ? "bad" : "";
-      const bar = html("div", "excess");
-      const interval: Range = excess < 0 ? [excess, 0] : [0, excess];
-      bar.append(excessBar(axis, interval, kind), html("span", "", format(excess)));
-      const barCell = html("td", "wide");
-      barCell.append(bar);
-      const row = html("tr", kind);
-      row.append(
-        html("td", "", namesOf(this.shown, text, mask)),
-        html("td", "", format(receives)),
-        html("td", "", format(worth)),
-        barCell
-      );
-      return row;
-    });
-    this.table.replaceChildren(head, ...rows);
-  }
-
   // ---- changes ----
 
   private notify(): void {
@@ -340,14 +310,4 @@ class Explorer implements Drawing {
       if (progress === 1) this.notify();
     });
   }
-}
-
-function checkedSplit(game: Game, x: readonly number[]): number[] {
-  if (x.length !== 3 || !x.every(Number.isFinite)) throw new Error("Invalid split: expected 3 finite numbers");
-  const total = game.values.at(-1)!;
-  const sum = x.reduce((a, b) => a + b, 0);
-  if (Math.abs(sum - total) > 1e-6 * Math.max(1, Math.abs(total))) {
-    throw new Error(`Invalid split: the parts add up to ${sum}, but the whole group is worth ${total}`);
-  }
-  return [...x];
 }

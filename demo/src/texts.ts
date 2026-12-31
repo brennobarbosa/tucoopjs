@@ -5,7 +5,7 @@
  */
 
 import type { Assumption } from "../../src/explorer/index.js";
-import type { Facts, NegotiationFacts } from "./facts.js";
+import type { CutFacts, Facts, NegotiationFacts } from "./facts.js";
 
 /** Chooses what to say about the power of three parties: one decides alone, all are equal, or two are equal. */
 const powerLesson = ([first, second]: string[], [dictator, equal, tied]: string[]): string =>
@@ -88,6 +88,12 @@ const en = {
           : "With these values, the game is no longer the estate of the Talmud, but the idea is the same: reduce the largest dissatisfaction, then the next one, until a single split is left." +
             (nucleolusAmounts ? ` Here, they receive ${list(nucleolusAmounts)}.` : ""),
       choose: "Estate:",
+    },
+    four: {
+      title: "When a fourth partner arrives",
+      text: ({ newcomer, everyone, total, fixed, amount, others, rest }: CutFacts) =>
+        `${newcomer} joins the company, and now ${everyone} earn ${total} together. With four partners, the splits no longer fit in a triangle: they fill a solid, and the core is a smaller solid inside it. ` +
+        `To see inside, fix the amount of one of them. If ${fixed} receives ${amount}, ${others} share ${rest}, and we are back to a triangle.`,
     },
     unknown: {
       title: "And if we do not know everything?",
@@ -198,6 +204,12 @@ const pt: typeof en = {
           : "Com estes valores, o jogo deixou de ser a herança do Talmude, mas a ideia é a mesma: reduzir a maior insatisfação, depois a seguinte, até sobrar uma única divisão." +
             (nucleolusAmounts ? ` Aqui, eles recebem ${list(nucleolusAmounts)}.` : ""),
       choose: "Patrimônio:",
+    },
+    four: {
+      title: "Quando chega um quarto sócio",
+      text: ({ newcomer, everyone, total, fixed, amount, others, rest }) =>
+        `${newcomer} entra na empresa, e agora ${everyone} ganham ${total} em conjunto. Com quatro sócios, as divisões não cabem mais em um triângulo: elas preenchem um sólido, e o núcleo é um sólido menor dentro dele. ` +
+        `Para ver por dentro, fixe a parte de um deles. Se ${fixed} recebe ${amount}, ${others} dividem ${rest}, e voltamos a ter um triângulo.`,
     },
     unknown: {
       title: "E se não soubermos tudo?",

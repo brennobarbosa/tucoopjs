@@ -42,8 +42,8 @@
         "docs:all": "npm run docs:api && npm run docs:site && npm run docs:site:pt",
         "docs": "npm run docs:api",
         "typecheck": "tsc -p demo/tsconfig.json",
-        "format": "prettier --write src/explorer src/page.ts demo/src test/explorer.test.mjs",
-        "format:check": "prettier --check src/explorer src/page.ts demo/src test/explorer.test.mjs"
+        "format": "prettier --write src/explorer src/page.ts demo/src test/explorer.test.mjs test/tetrahedron.test.mjs",
+        "format:check": "prettier --check src/explorer src/page.ts demo/src test/explorer.test.mjs test/tetrahedron.test.mjs"
     },
     "devDependencies": {
         "ajv": "^8.17.0",

@@ -4,6 +4,7 @@ import { html, svg } from "./dom.js";
 import type { Game, GameInput } from "./game.js";
 import { bySize, coalitions, members, parseGame, received } from "./game.js";
 import type { Complaint } from "./solutions.js";
+import { isUnhappy } from "./solutions.js";
 import { CORNERS, HEIGHT, OUTLINE, WIDTH } from "./simplex.js";
 import { drawingCss, pageCss, palette } from "./style.js";
 import type { Lang, Text } from "./text.js";
@@ -55,13 +56,25 @@ export function createPanel(target: HTMLElement | string, options: CommonOptions
   return { lang, text: texts[lang], root, layout, figure, side, drawing };
 }
 
-/** Reads a game and requires 3 players. */
-export function parseDrawable(input: GameInput): Game {
+/** Reads a game and requires the number of players that the drawing is for. */
+export function parseDrawable(input: GameInput, players = 3): Game {
   const game = parseGame(input);
-  if (game.players.length !== 3) {
-    throw new Error(`Only games with 3 players can be drawn for now (got ${game.players.length})`);
+  if (game.players.length !== players) {
+    throw new Error(`This drawing is for games with ${players} players (got ${game.players.length})`);
   }
   return game;
+}
+
+/** Copies a split given by the person who uses the library, after checking the number of parts and their sum. */
+export function checkedSplit(game: Game, x: readonly number[]): number[] {
+  const n = game.players.length;
+  if (x.length !== n || !x.every(Number.isFinite)) throw new Error(`Invalid split: expected ${n} finite numbers`);
+  const total = game.values.at(-1)!;
+  const sum = x.reduce((a, b) => a + b, 0);
+  if (Math.abs(sum - total) > 1e-6 * Math.max(1, Math.abs(total))) {
+    throw new Error(`Invalid split: the parts add up to ${sum}, but the whole group is worth ${total}`);
+  }
+  return [...x];
 }
 
 /** Draws the triangle, with the name of each player and the most they can receive. */
@@ -144,9 +157,21 @@ export const namesOf = (game: Game, text: Text, mask: number): string =>
 export const describeSplit = (game: Game, format: Format, split: readonly number[], separator = ", "): string =>
   game.players.map((player, i) => `${player} ${format(split[i])}`).join(separator);
 
-/** The drawing as a standalone SVG file. */
-export function exportSVG(drawing: SVGSVGElement): string {
-  const copy = drawing.cloneNode(true) as SVGSVGElement;
+/** One drawing, or several side by side, as a standalone SVG file. */
+export function exportSVG(drawing: SVGSVGElement, ...others: SVGSVGElement[]): string {
+  let copy = drawing.cloneNode(true) as SVGSVGElement;
+  if (others.length > 0) {
+    const { height } = drawing.viewBox.baseVal;
+    const all = [drawing, ...others];
+    copy = svg("svg", { viewBox: `0 0 ${WIDTH * all.length} ${height}` });
+    all.forEach((one, i) => {
+      const part = one.cloneNode(true) as SVGSVGElement;
+      Object.entries({ x: WIDTH * i, width: WIDTH, height }).forEach(([name, value]) =>
+        part.setAttribute(name, String(value))
+      );
+      copy.append(part);
+    });
+  }
   const schemes = getComputedStyle(drawing).colorScheme.split(" ");
   // If the page accepts both, the system decides.
   const isDark =
@@ -236,4 +261,46 @@ export function excessBar(axis: Range, interval: Range, kind: string, limit?: nu
   track.append(mark(`bar ${kind}`, ...interval), mark("zero", 0));
   if (limit !== undefined) track.append(mark("limit-line", limit));
   return track;
+}
+
+/**
+ * Fills a table with what each coalition receives, what it is worth and its dissatisfaction.
+ *
+ * @param corners Corners of the set of splits, which give the scale of the bars.
+ */
+export function renderExcesses(
+  table: HTMLTableElement,
+  game: Game,
+  text: Text,
+  format: Format,
+  list: readonly Complaint[],
+  corners: number[][]
+): void {
+  const axis = excessRange(game, corners);
+  const head = html("tr");
+  head.append(
+    html("th"),
+    html("th", "", text.receives),
+    html("th", "", text.worth),
+    html("th", "wide", text.dissatisfaction)
+  );
+  const inOrder = [...list].sort((a, b) => bySize(game)(a.mask, b.mask));
+  const rows = inOrder.map((complaint) => {
+    const { mask, receives, worth, excess } = complaint;
+    const kind = isUnhappy(game, complaint) ? "bad" : "";
+    const bar = html("div", "excess");
+    const interval: Range = excess < 0 ? [excess, 0] : [0, excess];
+    bar.append(excessBar(axis, interval, kind), html("span", "", format(excess)));
+    const barCell = html("td", "wide");
+    barCell.append(bar);
+    const row = html("tr", kind);
+    row.append(
+      html("td", "", namesOf(game, text, mask)),
+      html("td", "", format(receives)),
+      html("td", "", format(worth)),
+      barCell
+    );
+    return row;
+  });
+  table.replaceChildren(head, ...rows);
 }
