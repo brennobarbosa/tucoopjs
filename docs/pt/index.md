@@ -1,5 +1,7 @@
 # tucoopjs
 
+![tucoopjs](assets/logo.svg){ width="240" }
+
 Desenhos interativos de jogos cooperativos, para o navegador. Arraste o ponto para mudar a divisão ou altere quanto vale cada grupo:
 
 <div data-drawing="core" data-game='{ "v": { "Ana,Bia": 60, "Ana,Caio": 40, "Bia,Caio": 20, "Ana,Bia,Caio": 100 } }'></div>
