@@ -266,3 +266,9 @@ export function parseAnimationSpec(raw: unknown): AnimationSpec {
   }
   return spec as AnimationSpec;
 }
+
+// Interactive explorer
+export { draw } from "./explorer/draw.js";
+export type { Drawing, DrawOptions as ExplorerOptions } from "./explorer/draw.js";
+export { parseGame } from "./explorer/game.js";
+export type { Game, GameInput } from "./explorer/game.js";
