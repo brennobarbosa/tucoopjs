@@ -2,6 +2,9 @@
 
 Interactive drawings of cooperative games, for the browser. No dependencies.
 
+[Demo](https://brennobarbosa.github.io/tucoopjs/demo/) · [Documentation](https://brennobarbosa.github.io/tucoopjs/) ·
+[Em português](https://brennobarbosa.github.io/tucoopjs/pt/)
+
 ```js
 import { draw, drawIncomplete, drawNucleolus, drawShapley } from "tucoopjs";
 
@@ -30,8 +33,13 @@ drawIncomplete("#unknown", { v: { AB: 60, AC: null, BC: null, ABC: 100 } }); // 
 They all accept `lang` ("en" or "pt"), `theme` ("auto", "light" or "dark"), `controls` and `onChange`, and return an object
 with `setGame`, `toSVG` and `destroy`. They can be used with a mouse, a finger or the keyboard.
 
-The package is not on npm yet. To use it now, build it from this repository. For a page without a build step,
-`npm run build:browser` writes `dist/browser/drawings.js`, a single module with these drawings.
+The package is not on npm yet. To use it now, build it from this repository. Pages without a build
+step can load it from the documentation:
+
+```html
+<script type="module" src="https://brennobarbosa.github.io/tucoopjs/javascripts/page.js"></script>
+<div data-drawing="core" data-game='{ "v": { "AB": 60, "AC": 40, "BC": 20, "ABC": 100 } }'></div>
+```
 
 ## Results computed in Python
 
@@ -53,8 +61,9 @@ The format is described in [docs/en](docs/en/index.md) and, in Portuguese, in [d
 npm install
 npm test
 npm run format                               # Prettier
-npm run build                                # also copies the build to demo/
-python -m http.server 5180 -d demo           # http://localhost:5180
+npm run typecheck                            # the demo page
+npm run build:browser                        # the scripts of the documentation
+mkdocs serve                                 # http://localhost:8000/tucoopjs/, with the demo
 ```
 
 The nucleolus is tested against tucoopy in 120 games.

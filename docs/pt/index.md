@@ -1,39 +1,15 @@
 # tucoopjs
 
-`tucoopjs` é um player/visualização leve para jogos cooperativos TU (contract-first).
+Desenhos interativos de jogos cooperativos, para o navegador. Arraste o ponto para mudar a divisão ou altere quanto vale cada grupo:
 
-O que você ganha:
+<div data-drawing="core" data-game='{ "v": { "Ana,Bia": 60, "Ana,Caio": 40, "Bia,Caio": 20, "Ana,Bia,Caio": 100 } }'></div>
 
-- Um contrato JSON estável (schemas em `schema/`)
-- Tipos TypeScript espelhando o schema
-- Um parser sem dependências (`parseAnimationSpec`) com erros legíveis
-- Visualização em Canvas para até `n=4` (com projeção)
+A [demo](demo.md) explica cada desenho com uma história: uma negociação entre duas pessoas, três sócios, votações em um parlamento, a resposta de um modelo de aprendizado de máquina, uma herança do Talmude e valores que ninguém conhece.
 
-## Instalação
+## Por onde continuar
 
-```bash
-npm i tucoopjs
-```
+- [Desenhos interativos](guides/interactive.md): como usá-los na sua página, com ou sem etapa de build.
+- [Player](guides/player.md): animações de resultados calculados em Python com o [tucoopy](https://brennobarbosa.github.io/tucoopy/pt/), que também traz a teoria por trás dos desenhos.
+- [Começando](guides/quickstart.md): o pacote a partir do código-fonte.
 
-## Começando
-
-```js
-import { CanvasVizPlayer, parseAnimationSpec } from "tucoopjs";
-
-const raw = await fetch("/spec.json").then((r) => r.json());
-const spec = parseAnimationSpec(raw);
-
-const canvas = document.querySelector("canvas");
-if (!canvas) throw new Error("canvas não encontrado");
-
-const viz = new CanvasVizPlayer(canvas, spec, { loop: true });
-viz.play();
-```
-
-## Docs
-
-- Guias: veja a sidebar
-- Contrato JSON: `guides/contract.md`
-- Demo: `guides/demo.md`
-- API (gerada, em inglês): `../api/` (rode `npm run docs`)
-- Site (MkDocs): `npm run docs:site` (EN) e `npm run docs:site:pt` (PT)
+O pacote ainda não está no npm.

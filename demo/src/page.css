@@ -1,43 +1,17 @@
-:root {
-  color-scheme: light dark;
-  --ink: #191919;
-  --ink-2: #666;
-  --line: #e2e2e2;
-  --field: #f1f1f1;
-  --bg: #fff;
-  --accent: #257de0;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --ink: #efefef;
-    --ink-2: #a3a3a3;
-    --line: #333;
-    --field: #2a2a2a;
-    --bg: #191919;
-    --accent: #338ced;
-  }
-}
-body {
-  max-width: 880px;
-  margin: 0 auto;
-  padding: 32px 20px 64px;
+/* The colors of the drawings. They follow the light or dark mode of the documentation. */
+:host {
+  --ink: light-dark(#191919, #efefef);
+  --ink-2: light-dark(#666, #a3a3a3);
+  --line: light-dark(#e2e2e2, #444);
+  --field: light-dark(#f1f1f1, #2a2a2a);
+  --surface: light-dark(#fff, #191919);
+  --accent: light-dark(#257de0, #338ced);
+  display: block;
+  max-width: 960px;
   font:
     16px/1.6 system-ui,
     sans-serif;
   color: var(--ink);
-  background: var(--bg);
-}
-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 16px;
-}
-h1 {
-  font-size: 30px;
-  line-height: 1.2;
-  margin: 0;
-  text-wrap: balance;
 }
 h2 {
   font-size: 22px;
@@ -48,7 +22,6 @@ h3 {
   font-size: 17px;
   margin: 36px 0 0;
 }
-.lead,
 .text {
   color: var(--ink-2);
   max-width: 68ch;
@@ -69,7 +42,7 @@ section {
   border-top: 1px solid var(--line);
   margin-top: 44px;
   padding-top: 32px;
-  scroll-margin-top: 8px;
+  scroll-margin-top: 64px; /* the header of the documentation */
 }
 .drawing {
   margin-top: 22px;
@@ -94,7 +67,7 @@ a:focus-visible {
 }
 button[aria-pressed="true"] {
   background: var(--ink);
-  color: var(--bg);
+  color: var(--surface);
 }
 .chips {
   display: flex;
@@ -103,18 +76,10 @@ button[aria-pressed="true"] {
   gap: 8px;
   margin-top: 18px;
 }
-#examples,
-#views {
-  display: contents;
-}
 pre {
   background: var(--field);
   padding: 14px 16px;
   border-radius: 8px;
   overflow-x: auto;
   font-size: 13px;
-}
-footer {
-  margin-top: 48px;
-  font-size: 14px;
 }

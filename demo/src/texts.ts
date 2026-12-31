@@ -1,16 +1,18 @@
 /**
  * Texts of the demo page. The pages in English and in Portuguese have the same structure.
  *
- * The texts that mention the values of a game are functions of its facts (see `facts.js`), to follow the drawing.
- * They also receive what is assumed about unknown values, and the version of the story, or null if its values were changed.
+ * The texts that mention the values of a game are functions of its facts, to follow the drawing.
  */
 
+import type { Assumption } from "../../src/explorer/index.js";
+import type { Facts, NegotiationFacts } from "./facts.js";
+
 /** Chooses what to say about the power of three parties: one decides alone, all are equal, or two are equal. */
-const powerLesson = ([first, second], [dictator, equal, tied]) =>
+const powerLesson = ([first, second]: string[], [dictator, equal, tied]: string[]): string =>
   second === "0%" ? dictator : first === second ? equal : tied;
 
 /** The value of each group, in sentences. */
-function describeEn({ everyone, total, known, unknown, alone, list }) {
+function describeEn({ everyone, total, known, unknown, alone, list }: Facts): string {
   const pairs = known.map(({ who, without, worth }, k) =>
     k === 0 ? `Without ${without}, ${who} would earn ${worth}.` : `Without ${without}, the total would be ${worth}.`
   );
@@ -20,8 +22,7 @@ function describeEn({ everyone, total, known, unknown, alone, list }) {
   return sentences.join(" ");
 }
 
-/** @type {typeof describeEn} */
-function describePt({ everyone, total, known, unknown, alone, list }) {
+function describePt({ everyone, total, known, unknown, alone, list }: Facts): string {
   const pairs = known.map(({ who, without, worth }, k) =>
     k === 0 ? `Sem ${without}, ${who} ganhariam ${worth}.` : `Sem ${without}, o total seria ${worth}.`
   );
@@ -34,13 +35,10 @@ function describePt({ everyone, total, known, unknown, alone, list }) {
 
 const en = {
   describe: describeEn,
-  title: "How should we split what we earn together?",
-  lead: "When people work together, they earn more than apart. These drawings show the ways to split the result, and who would rather leave.",
-  other: "Português",
   stories: {
     negotiation: {
       title: "Two people and one agreement",
-      text: ({ players: [a, b], total, batnas, apart, zone }) =>
+      text: ({ players: [a, b], total, batnas, apart, zone }: NegotiationFacts) =>
         `${a} and ${b} can open a company and earn ${total} together. Without an agreement, ${a} earns ${batnas[0]} in another job and ${b} earns ${batnas[1]}. That alternative is the BATNA of each one, and nobody accepts less. ` +
         (zone
           ? `So the agreement works if ${a} receives from ${zone[0]} to ${zone[1]}: that is the ZOPA, the zone of possible agreement. Drag the point to negotiate.`
@@ -48,7 +46,7 @@ const en = {
     },
     explore: {
       title: "Three partners and one company",
-      text: (game) =>
+      text: (game: Facts) =>
         `Now there are three, and pairs have alternatives too. ${describeEn(game)} ` +
         (game.isStable
           ? "The green area plays the part of the ZOPA and is called the core: a split inside it gives no group a reason to leave."
@@ -56,14 +54,14 @@ const en = {
     },
     shapley: {
       title: "What each one adds",
-      text: ({ players: [a, b, c], added }) =>
+      text: ({ players: [a, b, c], added }: Facts) =>
         "Imagine the same partners arriving at the company one at a time. Each one receives what they add to the group that is already there. " +
         `If ${a} arrives first, then ${b}, and ${c} is the last, ${a} receives ${added[0]}, ${b} receives ${added[1]} and ${c} receives ${added[2]}. ` +
         "The order is a matter of luck, so we take the average of all of them. It is the Shapley value.",
     },
     power: {
       title: "Votes are not power",
-      text: ({ players: [a, b, c], shares }, { variant: { seats } }) =>
+      text: ({ players: [a, b, c], shares }: Facts, seats: number[]) =>
         `A parliament has 100 seats, and a law needs 51 votes. Party ${a} has ${seats[0]} seats, party ${b} has ${seats[1]} and party ${c} has ${seats[2]}. ` +
         "Now the parties support a law one at a time, and the one that completes the majority scores. The average is the Shapley–Shubik power index: " +
         `${shares[0]} for ${a}, ${shares[1]} for ${b} and ${shares[2]} for ${c}. ` +
@@ -76,15 +74,16 @@ const en = {
     },
     model: {
       title: "Why did the model say that?",
-      text: ({ players: [a, b, c], everyone, total, average, first }) =>
+      features: ["Size", "Location", "Age"],
+      text: ({ players: [a, b, c], everyone, total, average, first }: Facts) =>
         `A model estimates the price of houses. Its average answer is 300 thousand, and for this house the answer differs by ${total} thousand. How much of that comes from each feature? ` +
         `Here the players are the features: ${everyone}. A group is worth the change in the estimate when the model knows only those features. With ${a} alone, for example, it is ${first} thousand. ` +
         `The Shapley value divides the difference: ${average[0]} for ${a}, ${average[1]} for ${b} and ${average[2]} for ${c}. This is the idea of SHAP, a popular method to explain machine learning models.`,
     },
     nucleolus: {
       title: "The most dissatisfied first",
-      text: ({ players: [a, b, c], total, nucleolusAmounts, list }, { variant }) =>
-        variant
+      text: ({ players: [a, b, c], total, nucleolusAmounts, list }: Facts, isTalmud: boolean) =>
+        isTalmud && nucleolusAmounts
           ? `Someone died and left ${total}, but owes 100 to ${a}, 200 to ${b} and 300 to ${c}. The Talmud says that they should receive ${list(nucleolusAmounts)}, and for centuries nobody knew why. The answer is the nucleolus: reduce the largest dissatisfaction, then the next one, until a single split is left.`
           : "With these values, the game is no longer the estate of the Talmud, but the idea is the same: reduce the largest dissatisfaction, then the next one, until a single split is left." +
             (nucleolusAmounts ? ` Here, they receive ${list(nucleolusAmounts)}.` : ""),
@@ -92,7 +91,7 @@ const en = {
     },
     unknown: {
       title: "And if we do not know everything?",
-      text: (game, { assume }) =>
+      text: (game: Facts, assume: Assumption) =>
         `${describeEn(game)} ` +
         (game.unknown.length > 0
           ? `${assume === "convex" ? "If larger groups gain more" : "If all we assume is that joining never hurts"}, the splits in the darker area, when there is one, are stable anyway. The ones in the light area depend on the answer. Find out the value of a pair, or change what we assume, and watch the areas.`
@@ -110,29 +109,31 @@ const en = {
     unknown: "Unknown values",
   },
   examples: {
-    water: [
-      "Water pipe",
-      "Three towns need water. The main pipe costs 60, and each town can build it alone or share it. The values are what each group saves by sharing.",
-    ],
-    gas: ["Pipeline", "Three companies share a gas pipeline. Each pair could build a smaller one."],
-    gloves: ["Gloves", "Ana has a left glove, Bia and Caio have a right one each, and only pairs can be sold."],
-    majority: ["Majority", "Any two players get everything, so in every split some pair gains by leaving."],
-    talmud: ["Talmud", "An estate of 200 has to pay debts of 100, 200 and 300."],
+    water: {
+      name: "Water pipe",
+      about:
+        "Three towns need water. The main pipe costs 60, and each town can build it alone or share it. The values are what each group saves by sharing.",
+    },
+    gas: { name: "Pipeline", about: "Three companies share a gas pipeline. Each pair could build a smaller one." },
+    gloves: {
+      name: "Gloves",
+      about: "Ana has a left glove, Bia and Caio have a right one each, and only pairs can be sold.",
+    },
+    majority: {
+      name: "Majority",
+      about: "Any two players get everything, so in every split some pair gains by leaving.",
+    },
+    talmud: { name: "Talmud", about: "An estate of 200 has to pay debts of 100, 200 and 300." },
   },
   use: "Use it in your page",
   useText: "This code draws the game that is on the screen.",
   share: "Copy a link to this game",
   copied: "Link copied.",
   failed: "Copy the address of this page.",
-  player: "Player for results computed with tucoopy",
 };
 
-/** @type {typeof en} */
-const pt = {
+const pt: typeof en = {
   describe: describePt,
-  title: "Como dividir o que ganhamos juntos?",
-  lead: "Quem trabalha em conjunto ganha mais do que separado. Estes desenhos mostram as formas de dividir o resultado e quem prefere sair.",
-  other: "English",
   stories: {
     negotiation: {
       title: "Duas pessoas e um acordo",
@@ -159,7 +160,7 @@ const pt = {
     },
     power: {
       title: "Ter votos não é ter poder",
-      text: ({ players: [a, b, c], shares }, { variant: { seats } }) =>
+      text: ({ players: [a, b, c], shares }, seats) =>
         `Um parlamento tem 100 cadeiras, e uma lei precisa de 51 votos. O partido ${a} tem ${seats[0]} cadeiras, o ${b} tem ${seats[1]} e o ${c} tem ${seats[2]}. ` +
         "Agora os partidos apoiam uma lei um de cada vez, e quem completa a maioria marca um ponto. A média é o índice de poder de Shapley–Shubik: " +
         `${shares[0]} para ${a}, ${shares[1]} para ${b} e ${shares[2]} para ${c}. ` +
@@ -172,6 +173,7 @@ const pt = {
     },
     model: {
       title: "Por que o modelo respondeu isso?",
+      features: ["Área", "Bairro", "Idade"],
       text: ({ players: [a, b, c], everyone, total, average, first }) =>
         `Um modelo de aprendizado de máquina estima o preço de casas. A resposta média é 300 mil, e para esta casa a diferença foi de ${total} mil. Quanto disso vem de cada característica? ` +
         `Aqui os jogadores são as características: ${everyone}. Um grupo vale o quanto a estimativa muda quando o modelo conhece apenas essas características. Só com ${a}, por exemplo, são ${first} mil. ` +
@@ -179,8 +181,8 @@ const pt = {
     },
     nucleolus: {
       title: "Primeiro, os mais insatisfeitos",
-      text: ({ players: [a, b, c], total, nucleolusAmounts, list }, { variant }) =>
-        variant
+      text: ({ players: [a, b, c], total, nucleolusAmounts, list }, isTalmud) =>
+        isTalmud && nucleolusAmounts
           ? `Alguém morreu e deixou ${total}, mas devia 100 a ${a}, 200 a ${b} e 300 a ${c}. O Talmude manda pagar ${list(nucleolusAmounts)}, e por séculos ninguém soube explicar por quê. A resposta é o nucleolus: reduzir a maior insatisfação, depois a seguinte, até sobrar uma única divisão.`
           : "Com estes valores, o jogo deixou de ser a herança do Talmude, mas a ideia é a mesma: reduzir a maior insatisfação, depois a seguinte, até sobrar uma única divisão." +
             (nucleolusAmounts ? ` Aqui, eles recebem ${list(nucleolusAmounts)}.` : ""),
@@ -188,7 +190,7 @@ const pt = {
     },
     unknown: {
       title: "E se não soubermos tudo?",
-      text: (game, { assume }) =>
+      text: (game, assume) =>
         `${describePt(game)} ` +
         (game.unknown.length > 0
           ? `${assume === "convex" ? "Se grupos maiores ganham mais" : "Se supomos apenas que juntar-se nunca atrapalha"}, as divisões da área mais escura, quando ela existe, são estáveis mesmo assim. As da área clara dependem da resposta. Descubra o valor de uma dupla ou mude a suposição e veja as áreas mudarem.`
@@ -206,24 +208,28 @@ const pt = {
     unknown: "Valores desconhecidos",
   },
   examples: {
-    water: [
-      "Rede de água",
-      "Três cidades precisam de água. A tubulação principal custa 60, e cada cidade pode construir a sua ou dividir com as outras. Os valores são o que cada grupo economiza ao dividir.",
-    ],
-    gas: ["Gasoduto", "Três empresas dividem um gasoduto. Cada dupla poderia construir um menor."],
-    gloves: ["Luvas", "Ana tem uma luva esquerda, Bia e Caio têm uma direita cada, e só dá para vender o par."],
-    majority: [
-      "Maioria",
-      "Quaisquer dois jogadores ficam com tudo, e por isso em toda divisão alguma dupla ganha saindo.",
-    ],
-    talmud: ["Talmude", "Um patrimônio de 200 precisa pagar dívidas de 100, 200 e 300."],
+    water: {
+      name: "Rede de água",
+      about:
+        "Três cidades precisam de água. A tubulação principal custa 60, e cada cidade pode construir a sua ou dividir com as outras. Os valores são o que cada grupo economiza ao dividir.",
+    },
+    gas: { name: "Gasoduto", about: "Três empresas dividem um gasoduto. Cada dupla poderia construir um menor." },
+    gloves: {
+      name: "Luvas",
+      about: "Ana tem uma luva esquerda, Bia e Caio têm uma direita cada, e só dá para vender o par.",
+    },
+    majority: {
+      name: "Maioria",
+      about: "Quaisquer dois jogadores ficam com tudo, e por isso em toda divisão alguma dupla ganha saindo.",
+    },
+    talmud: { name: "Talmude", about: "Um patrimônio de 200 precisa pagar dívidas de 100, 200 e 300." },
   },
   use: "Use na sua página",
   useText: "Este código desenha o jogo que está na tela.",
   share: "Copiar link deste jogo",
   copied: "Link copiado.",
   failed: "Copie o endereço desta página.",
-  player: "Player para resultados calculados com o tucoopy",
 };
 
-export const texts = { en, pt };
+export type Lang = "en" | "pt";
+export const texts: Record<Lang, typeof en> = { en, pt };

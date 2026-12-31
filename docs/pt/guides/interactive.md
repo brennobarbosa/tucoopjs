@@ -37,15 +37,17 @@ Os botões revelam ou escondem o valor de cada dupla. Para mais jogadores, e par
 
 ## Em uma página sem etapa de build
 
-`npm run build:browser` gera `dist/browser/drawings.js`, um único arquivo com estes desenhos:
+O script deste site faz os desenhos que estão descritos no HTML de uma página:
 
 ```html
-<div id="game"></div>
-<script type="module">
-  import { draw } from "./drawings.js";
-  draw("#game", { v: { AB: 60, AC: 40, BC: 20, ABC: 100 } });
-</script>
+<script type="module" src="https://brennobarbosa.github.io/tucoopjs/javascripts/page.js"></script>
+
+<div data-drawing="nucleolus" data-game='{ "v": { "AB": 60, "AC": 40, "BC": 20, "ABC": 100 } }'></div>
 ```
+
+<div data-drawing="nucleolus" data-game='{ "v": { "AB": 60, "AC": 40, "BC": 20, "ABC": 100 } }'></div>
+
+`data-drawing` pode ser `core`, `negotiation`, `shapley`, `nucleolus` ou `incomplete`. As opções abaixo vão em `data-options`, também em JSON. O script está sempre na versão mais recente. Para guardar uma cópia, execute `npm run build:browser` e use `dist/browser/page.js`, ou `dist/browser/drawings.js` para chamar as funções por conta própria.
 
 ## Opções
 
