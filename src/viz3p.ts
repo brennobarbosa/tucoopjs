@@ -109,10 +109,7 @@ export function drawThreePlayerSimplex(
   const p = toCanvasPoint(alloc);
 
   // Core polygon (if provided): project vertices into simplex and draw convex hull.
-  const coreVerts =
-    spec.analysis?.sets?.core?.vertices ??
-    (spec.analysis as any)?.core?.vertices ??
-    (spec.analysis as any)?.sets?.core?.vertices;
+  const coreVerts = spec.analysis?.sets?.core?.vertices;
   if (Array.isArray(coreVerts) && coreVerts.length >= 3) {
     const pts = [];
     for (const v of coreVerts) {

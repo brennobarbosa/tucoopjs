@@ -31,6 +31,7 @@
                     "build:umd":  "tsup",
                     "test":  "npm run build:lib && node --test",
                     "prepack":  "npm run build:lib",
+                    "sync:format":  "node scripts/sync-format.mjs",
                     "docs:api":  "typedoc",
                     "docs:site":  "mkdocs build -f mkdocs.yml",
                     "docs:site:pt":  "mkdocs build -f mkdocs.pt.yml",

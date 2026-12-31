@@ -16,7 +16,7 @@ In a project that depends on `@tucoopjs/core`, these live under:
 
 ```json
 {
-  "schema_version": "0.1.0",
+  "schema_version": "0.2.0",
   "game": {
     "n_players": 3,
     "player_labels": ["A", "B", "C"],

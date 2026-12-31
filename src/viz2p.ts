@@ -94,7 +94,7 @@ export function drawTwoPlayerTU(
   ctx.fill();
 
   // Core segment (if provided): draw between extreme x1 values on the efficient line.
-  const coreVerts = spec.analysis?.sets?.core?.vertices ?? spec.analysis?.core?.vertices;
+  const coreVerts = spec.analysis?.sets?.core?.vertices;
   if (Array.isArray(coreVerts) && coreVerts.length >= 2) {
     let minX1 = Infinity;
     let maxX1 = -Infinity;

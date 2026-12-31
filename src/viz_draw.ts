@@ -445,10 +445,7 @@ export function drawTU(
   }
 
   // Core: vertices (n=2 => segment; n=3 => convex hull polygon; n=4 => point cloud).
-  const coreVerts =
-    spec.analysis?.sets?.core?.vertices ??
-    spec.analysis?.core?.vertices ??
-    (spec.analysis as any)?.sets?.core?.vertices;
+  const coreVerts = spec.analysis?.sets?.core?.vertices;
 
   if (showCore && Array.isArray(coreVerts) && coreVerts.length > 0) {
     const pts = coreVerts

@@ -513,7 +513,7 @@ function buildRawSpecFromBuilder() {
 
   // Keep the JSON minimal: series is optional (parseAnimationSpec will synthesize one).
   return {
-    schema_version: "0.1.0",
+    schema_version: "0.2.0",
     game: {
       n_players: n,
       player_labels: labels,

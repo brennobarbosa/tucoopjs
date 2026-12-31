@@ -1,7 +1,7 @@
 /** Builds a minimal spec from `{mask: value}`. */
 export function makeSpec(n, values, extra = {}) {
   return {
-    schema_version: "0.1.0",
+    schema_version: "0.2.0",
     game: {
       n_players: n,
       characteristic_function: Object.entries(values).map(([m, value]) => ({ coalition_mask: Number(m), value })),
