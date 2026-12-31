@@ -49,6 +49,7 @@ nav:
   - Home: index.md
   - Guides:
       - Quickstart: guides/quickstart.md
+      - Interactive drawings: guides/interactive.md
       - Demo: guides/demo.md
       - Animation spec: guides/animation_spec.md
       - Analysis contract: guides/analysis_contract.md

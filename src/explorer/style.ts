@@ -14,6 +14,7 @@ text{font:13px system-ui,sans-serif;fill:var(--ink)}
 .region.thin{fill:none;stroke-width:7;stroke-linecap:round}
 .limit{stroke:var(--s2);stroke-width:2.5;fill:none}
 .halo{paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
+.order{fill:var(--s2)}
 .mark{stroke:var(--surface);stroke-width:2}
 .rim{fill:none;stroke:var(--surface);stroke-width:7}
 .knob{fill:none;stroke:var(--ink);stroke-width:3.5}
@@ -70,6 +71,10 @@ button{font:inherit;font-size:13px;color:inherit;background:var(--field);border:
 .caption{display:flex;justify-content:space-between;gap:12px;color:var(--ink-2);font-size:13px;min-height:1.5em}
 .caption b{color:var(--ink);font-size:18px;font-variant-numeric:tabular-nums}
 .note{min-height:6em;margin:10px 0 0}
+.orders td:first-child{font-size:13px}
+.orders .later{opacity:.45}.orders .current{background:var(--field)}
+.orders .current td:first-child{box-shadow:-4px 0 0 var(--field)}
+.orders .total td{border-top:1px solid var(--ink-2);font-weight:600}
 ol{list-style:none;margin:0;padding:0}
 ol li{padding:8px 0;border-top:1px solid var(--line)}ol li.later{opacity:.35}
 ol strong{font-weight:600}ol span{color:var(--ink-2)}ol div{font-variant-numeric:tabular-nums}

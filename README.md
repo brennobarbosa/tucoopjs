@@ -3,11 +3,12 @@
 Interactive drawings of cooperative games, for the browser. No dependencies.
 
 ```js
-import { draw, drawNucleolus } from "tucoopjs";
+import { draw, drawNucleolus, drawShapley } from "tucoopjs";
 
 const game = { v: { AB: 60, AC: 40, BC: 20, ABC: 100 } };
 
 draw("#explore", game); // drag the split and see who would rather leave
+drawShapley("#shapley", game); // the average over the orders of arrival, one player at a time
 drawNucleolus("#nucleolus", game); // how the nucleolus is found, round by round
 ```
 
@@ -16,11 +17,12 @@ drawNucleolus("#nucleolus", game); // how the nucleolus is found, round by round
 
 - `draw` shows the core, the Shapley value and the equal surplus split. Changing a value updates the drawing, and
   the text says which group is dissatisfied and why.
+- `drawShapley` makes the players arrive in every possible order, and averages what they add.
 - `drawNucleolus` lowers the largest dissatisfaction allowed until a single split is left, with bars for what is still
   possible for each group. The rounds are also
   available as data, for up to 4 players, with `nucleolusSteps(parseGame(game))`.
 
-Both accept `lang` ("en" or "pt"), `theme` ("auto", "light" or "dark"), `controls` and `onChange`, and return an object
+They all accept `lang` ("en" or "pt"), `theme` ("auto", "light" or "dark"), `controls` and `onChange`, and return an object
 with `setGame`, `toSVG` and `destroy`. They can be used with a mouse, a finger or the keyboard.
 
 The package is not on npm yet. To use it now, build it from this repository.
@@ -44,6 +46,7 @@ The format is described in [docs/en](docs/en/index.md) and, in Portuguese, in [d
 ```bash
 npm install
 npm test
+npm run format                               # Prettier
 npm run build                                # also copies the build to demo/
 python -m http.server 5180 -d demo           # http://localhost:5180
 ```

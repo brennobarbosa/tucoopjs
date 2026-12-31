@@ -1,7 +1,4 @@
-/** Interface texts. */
-
-const list = (names: string[], and: string) =>
-  names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} ${and} ${names.at(-1)}`;
+/** Texts of the interface, in English and Portuguese. */
 
 const en = {
   and: "and",
@@ -32,10 +29,14 @@ const en = {
   progress: "Progress",
   steps: "Rounds",
   allowed: "Largest dissatisfaction allowed",
-  start: "To begin, every split that gives each player at least what they are worth alone. The dissatisfaction of a group is what it is worth minus what it receives. Below zero, the group receives more than it is worth.",
+  start:
+    "To begin, every split that gives each player at least what they are worth alone. The dissatisfaction of a group is what it is worth minus what it receives. Below zero, the group receives more than it is worth.",
   lowering: (first: boolean): string =>
-    first ? "We lower the largest dissatisfaction allowed, and splits that break the limit are left out." : "The settled groups stay as they are. We lower the limit for the others.",
-  stuck: (level: string, first: boolean) => `Below ${level}, no split would suit ${first ? "every group" : "every group still open"}.`,
+    first
+      ? "We lower the largest dissatisfaction allowed, and splits that break the limit are left out."
+      : "The settled groups stay as they are. We lower the limit for the others.",
+  stuck: (level: string, first: boolean) =>
+    `Below ${level}, no split would suit ${first ? "every group" : "every group still open"}.`,
   tied: "Several splits are still tied, so there is another round.",
   only: "A single split is left: the nucleolus.",
   round: (k: number) => `Round ${k}`,
@@ -43,6 +44,18 @@ const en = {
   limit: (level: string) => `limit ${level}`,
   gets: (who: string, one: boolean, x: string) => `${who} receive${one ? "s" : ""} ${x}`,
   result: "Nucleolus",
+  orders: "Orders of arrival",
+  order: "order",
+  average: "average",
+  averageSoFar: "Average so far",
+  oneOrder: "Result of one order",
+  arrivalStart:
+    "The players arrive one at a time. Each one receives what they add to the group that is already there. The Shapley value is the average over all the orders.",
+  arrivesFirst: (who: string, adds: string) => `${who} arrives first and is worth ${adds} alone.`,
+  arrives: (who: string, adds: string, before: string, after: string, now: string) =>
+    `${who} arrives and adds ${adds}: ${now} are worth ${after}, and before that it was ${before}.`,
+  orderDone: (k: number, total: number) => `Order ${k} of ${total} is complete.`,
+  arrivalEnd: "All the orders have the same weight. Their average is the Shapley value.",
   already: "Only one split gives each player at least what they are worth alone. It is the nucleolus.",
 };
 
@@ -62,7 +75,9 @@ const pt: typeof en = {
   atMost: (x) => `no máximo ${x}`,
   stable: "Nenhum grupo ganha saindo. Esta divisão está no núcleo.",
   unhappy: (who, one, worth, gets) =>
-    one ? `${who} prefere sair: vale ${worth} por conta própria, mas aqui recebe ${gets}.` : `${who} preferem sair: valem ${worth} por conta própria, mas aqui recebem ${gets}.`,
+    one
+      ? `${who} prefere sair: vale ${worth} por conta própria, mas aqui recebe ${gets}.`
+      : `${who} preferem sair: valem ${worth} por conta própria, mas aqui recebem ${gets}.`,
   zone: (who) => `${who} sairia${who.includes(" e ") ? "m" : ""}`,
   emptyCore: "O núcleo é vazio: em qualquer divisão, algum grupo ganha saindo.",
   noSplit: "Trabalhar em conjunto vale menos que cada um por si, e nenhuma divisão satisfaz todos os jogadores.",
@@ -75,10 +90,14 @@ const pt: typeof en = {
   progress: "Andamento",
   steps: "Rodadas",
   allowed: "Maior insatisfação permitida",
-  start: "No início, valem todas as divisões em que cada jogador recebe pelo menos o que vale por conta própria. A insatisfação de um grupo é o que ele vale menos o que recebe. Abaixo de zero, o grupo recebe mais do que vale.",
+  start:
+    "No início, valem todas as divisões em que cada jogador recebe pelo menos o que vale por conta própria. A insatisfação de um grupo é o que ele vale menos o que recebe. Abaixo de zero, o grupo recebe mais do que vale.",
   lowering: (first) =>
-    first ? "Baixamos a maior insatisfação permitida, e as divisões que passam do limite são descartadas." : "Os grupos já definidos ficam como estão. Baixamos o limite para os outros.",
-  stuck: (level, first) => `Abaixo de ${level}, nenhuma divisão atenderia ${first ? "todos os grupos" : "todos os grupos em aberto"}.`,
+    first
+      ? "Baixamos a maior insatisfação permitida, e as divisões que passam do limite são descartadas."
+      : "Os grupos já definidos ficam como estão. Baixamos o limite para os outros.",
+  stuck: (level, first) =>
+    `Abaixo de ${level}, nenhuma divisão atenderia ${first ? "todos os grupos" : "todos os grupos em aberto"}.`,
   tied: "Ainda há várias divisões empatadas, por isso fazemos outra rodada.",
   only: "Sobrou uma única divisão: o nucleolus.",
   round: (k) => `Rodada ${k}`,
@@ -86,10 +105,24 @@ const pt: typeof en = {
   limit: (level) => `limite ${level}`,
   gets: (who, one, x) => `${who} recebe${one ? "" : "m"} ${x}`,
   result: "Nucleolus",
+  orders: "Ordens de chegada",
+  order: "ordem",
+  average: "média",
+  averageSoFar: "Média até aqui",
+  oneOrder: "Resultado de uma ordem",
+  arrivalStart:
+    "Os jogadores chegam um de cada vez. Cada um recebe o que acrescenta ao grupo que já está lá. O valor de Shapley é a média de todas as ordens.",
+  arrivesFirst: (who, adds) => `${who} chega primeiro e vale ${adds} por conta própria.`,
+  arrives: (who, adds, before, after, now) =>
+    `${who} chega e acrescenta ${adds}: ${now} valem ${after}, e antes o valor era ${before}.`,
+  orderDone: (k, total) => `Fim da ordem ${k} de ${total}.`,
+  arrivalEnd: "Todas as ordens têm o mesmo peso. A média delas é o valor de Shapley.",
   already: "Só uma divisão dá a cada jogador pelo menos o que ele vale por conta própria. Ela é o nucleolus.",
 };
 
 export type Text = typeof en;
 export type Lang = "en" | "pt";
 export const texts: Record<Lang, Text> = { en, pt };
-export const joinNames = (t: Text, names: string[]) => list(names, t.and);
+/** "Ana, Bia and Caio". */
+export const joinNames = (text: Text, names: string[]): string =>
+  names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} ${text.and} ${names.at(-1)}`;

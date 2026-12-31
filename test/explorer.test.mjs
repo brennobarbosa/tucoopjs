@@ -2,8 +2,18 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { nucleolusSteps } from "../dist/explorer/nucleolus.js";
+import { closestWeights, toPoint, toSplit } from "../dist/explorer/simplex.js";
 import { parseGame, members, received } from "../dist/explorer/game.js";
-import { clip, complaints, corePolygon, equalSurplus, imputationVertices, isUnhappy, shapley } from "../dist/explorer/solutions.js";
+import {
+  arrivals,
+  clip,
+  complaints,
+  corePolygon,
+  equalSurplus,
+  imputationVertices,
+  isUnhappy,
+  shapley,
+} from "../dist/explorer/solutions.js";
 
 const gas = parseGame({ v: { AB: 70, AC: 50, BC: 30, ABC: 100 } });
 const close = (a, b) => a.forEach((ai, i) => assert.ok(Math.abs(ai - b[i]) < 1e-9, `${a} != ${b}`));
@@ -35,11 +45,45 @@ test("solutions of the pipeline game", () => {
   close(equalSurplus(gas), [100 / 3, 100 / 3, 100 / 3]);
 });
 
+test("orders of arrival of the pipeline game", () => {
+  const orders = arrivals(gas);
+  assert.deepEqual(
+    orders.map(({ order }) => order.join("")),
+    ["012", "021", "102", "120", "201", "210"]
+  );
+  assert.deepEqual(orders[0].added, [0, 70, 30]);
+  assert.deepEqual(orders[5].added, [70, 30, 0]);
+  for (const { added } of orders) assert.equal(received(added, 7), 100);
+});
+
+test("positions in the triangle", () => {
+  const game = parseGame({ v: { A: 10, AB: 60, AC: 40, BC: 20, ABC: 100 } });
+  for (const split of [
+    [100, 0, 0],
+    [10, 90, 0],
+    [30, 30, 40],
+  ])
+    close(toSplit(game, toPoint(game, split)), split);
+  // A point outside goes to the closest split of the triangle.
+  close(toSplit(game, { x: 230, y: -500 }), [100, 0, 0]);
+  close(closestWeights([0.7, 0.7, -0.4]), [0.5, 0.5, 0]);
+  close(closestWeights([0.2, 0.3, 0.5]), [0.2, 0.3, 0.5]);
+});
+
 test("core of the pipeline game", () => {
   const core = corePolygon(gas);
-  const expected = [[70, 0, 30], [70, 30, 0], [50, 50, 0], [20, 50, 30]];
+  const expected = [
+    [70, 0, 30],
+    [70, 30, 0],
+    [50, 50, 0],
+    [20, 50, 30],
+  ];
   assert.equal(core.length, expected.length);
-  for (const x of expected) assert.ok(core.some((y) => y.every((yi, i) => Math.abs(yi - x[i]) < 1e-9)), `${x}`);
+  for (const x of expected)
+    assert.ok(
+      core.some((y) => y.every((yi, i) => Math.abs(yi - x[i]) < 1e-9)),
+      `${x}`
+    );
 });
 
 test("empty core, no imputations and a core with a single point", () => {
@@ -66,11 +110,12 @@ test("the core contains exactly the splits without complaints", () => {
       // A grid over the triangle must agree with the polygon about where the core is.
       const corners = imputationVertices(game);
       if (!corners.length || core.length) continue;
-      for (let i = 0; i <= 20; i++) for (let j = 0; i + j <= 20; j++) {
-        const w = [i / 20, j / 20, 1 - (i + j) / 20];
-        const x = [0, 1, 2].map((p) => w.reduce((s, wk, c) => s + wk * corners[c][p], 0));
-        assert.ok(isUnhappy(game, complaints(game, x)[0]));
-      }
+      for (let i = 0; i <= 20; i++)
+        for (let j = 0; i + j <= 20; j++) {
+          const w = [i / 20, j / 20, 1 - (i + j) / 20];
+          const x = [0, 1, 2].map((p) => w.reduce((s, wk, c) => s + wk * corners[c][p], 0));
+          assert.ok(isUnhappy(game, complaints(game, x)[0]));
+        }
     }
   }
 });
@@ -94,8 +139,17 @@ test(`nucleolus: same result as tucoopy in ${reference.length} games with 2 to 4
 test("rounds of the nucleolus, as worked out by hand in the documentation", () => {
   const { x, rounds } = nucleolusSteps(parseGame({ v: { AB: 60, AC: 40, BC: 20, ABC: 100 } }));
   close(x, [50, 30, 20]);
-  close(rounds.map((r) => r.level), [-20, -30]);
-  assert.deepEqual(rounds.map((r) => r.settled), [[3, 4], [2, 5, 6]]);
+  close(
+    rounds.map((r) => r.level),
+    [-20, -30]
+  );
+  assert.deepEqual(
+    rounds.map((r) => r.settled),
+    [
+      [3, 4],
+      [2, 5, 6],
+    ]
+  );
   assert.equal(rounds[0].region.length, 2);
   assert.equal(rounds[1].region.length, 1);
 });

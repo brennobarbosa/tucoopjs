@@ -1,55 +1,58 @@
 {
-    "name":  "tucoopjs",
-    "version":  "0.1.0",
-    "description":  "Interactive drawings of cooperative games: core, Shapley value and the nucleolus step by step",
-    "license":  "MIT",
-    "type":  "module",
-    "main":  "dist/index.js",
-    "types":  "dist/index.d.ts",
-    "exports":  {
-                    ".":  {
-                              "types":  "./dist/index.d.ts",
-                              "default":  "./dist/index.js"
-                          },
-                    "./validate":  {
-                                      "types":  "./dist/validate.d.ts",
-                                      "default":  "./dist/validate.js"
-                                  },
-                    "./schema/*":  "./schema/*"
-                },
-    "sideEffects":  false,
-    "files":  [
-                  "dist",
-                  "schema"
-              ],
-    "publishConfig":  {
-                          "access":  "public"
-                      },
-    "scripts":  {
-                    "build:lib":  "tsc -p tsconfig.json",
-                    "build":  "npm run build:lib \u0026\u0026 node scripts/copy-demo-dist.mjs \u0026\u0026 node scripts/copy-demo-specs.mjs",
-                    "build:umd":  "tsup",
-                    "test":  "npm run build:lib && node --test",
-                    "prepack":  "npm run build:lib",
-                    "sync:format":  "node scripts/sync-format.mjs",
-                    "docs:api":  "typedoc",
-                    "docs:site":  "mkdocs build -f mkdocs.yml",
-                    "docs:site:pt":  "mkdocs build -f mkdocs.pt.yml",
-                    "docs:all":  "npm run docs:api && npm run docs:site && npm run docs:site:pt",
-                    "docs":  "npm run docs:api"
-                },
-    "devDependencies":  {
-                            "ajv":  "^8.17.0",
-                            "typescript":  "^5.4.0",
-                            "typedoc":  "^0.25.13",
-                            "tsup":  "^8.5.1"
-                        },
-    "peerDependencies":  {
-                             "ajv":  "^8.0.0"
-                         },
-    "peerDependenciesMeta":  {
-                                 "ajv":  {
-                                             "optional":  true
-                                         }
-                             }
+    "name": "tucoopjs",
+    "version": "0.1.0",
+    "description": "Interactive drawings of cooperative games: core, Shapley value and the nucleolus step by step",
+    "license": "MIT",
+    "type": "module",
+    "main": "dist/index.js",
+    "types": "dist/index.d.ts",
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "default": "./dist/index.js"
+        },
+        "./validate": {
+            "types": "./dist/validate.d.ts",
+            "default": "./dist/validate.js"
+        },
+        "./schema/*": "./schema/*"
+    },
+    "sideEffects": false,
+    "files": [
+        "dist",
+        "schema"
+    ],
+    "publishConfig": {
+        "access": "public"
+    },
+    "scripts": {
+        "build:lib": "tsc -p tsconfig.json",
+        "build": "npm run build:lib && node scripts/copy-demo-dist.mjs && node scripts/copy-demo-specs.mjs",
+        "build:umd": "tsup",
+        "test": "npm run build:lib && node --test",
+        "prepack": "npm run build:lib",
+        "sync:format": "node scripts/sync-format.mjs",
+        "docs:api": "typedoc",
+        "docs:site": "mkdocs build -f mkdocs.yml",
+        "docs:site:pt": "mkdocs build -f mkdocs.pt.yml",
+        "docs:all": "npm run docs:api && npm run docs:site && npm run docs:site:pt",
+        "docs": "npm run docs:api",
+        "format": "prettier --write src/explorer demo/explorer.js demo/index.html demo/explorer.css test/explorer.test.mjs",
+        "format:check": "prettier --check src/explorer demo/explorer.js demo/index.html demo/explorer.css test/explorer.test.mjs"
+    },
+    "devDependencies": {
+        "ajv": "^8.17.0",
+        "prettier": "^3.10.3",
+        "tsup": "^8.5.1",
+        "typedoc": "^0.25.13",
+        "typescript": "^5.4.0"
+    },
+    "peerDependencies": {
+        "ajv": "^8.0.0"
+    },
+    "peerDependenciesMeta": {
+        "ajv": {
+            "optional": true
+        }
+    }
 }
