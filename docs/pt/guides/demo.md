@@ -1,9 +1,12 @@
 # Demo
 
-A página em `demo/` apresenta os [desenhos interativos](interactive.md), com uma história para cada um:
+A página em `demo/` apresenta os [desenhos interativos](interactive.md), com uma história para cada ideia. Os textos acompanham os valores: mude um número no desenho, e a história muda também.
 
+- duas pessoas e um acordo: BATNA e ZOPA, como nos cursos de negociação;
 - três sócios e uma empresa: o núcleo e uma divisão que pode ser arrastada;
 - o que cada um acrescenta: o valor de Shapley;
+- o poder de três partidos em uma votação: o índice de Shapley–Shubik;
+- por que um modelo de aprendizado de máquina deu uma resposta: a ideia do SHAP;
 - uma herança que não cobre as dívidas, tirada do Talmude: o nucleolus;
 - duplas cujo valor ninguém conhece: as divisões que são estáveis mesmo assim.
 

@@ -29,7 +29,7 @@ viz.play();
 If you need a single-file browser build (no ESM imports), build the IIFE global bundle:
 
 ```bash
-npm run build:umd
+npm run build:browser
 ```
 
 Then load `dist/umd/index.global.js` and use `window.TUCoopCore`:

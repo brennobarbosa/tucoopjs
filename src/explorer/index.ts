@@ -1,0 +1,19 @@
+/** The interactive drawings, without the older canvas player. Entry point of the bundle for web pages. */
+
+export { draw } from "./draw.js";
+export type { Drawing, DrawOptions as ExplorerOptions } from "./draw.js";
+export { parseGame } from "./game.js";
+export type { Game, GameInput } from "./game.js";
+export { drawIncomplete } from "./incomplete-drawing.js";
+export type { IncompleteDrawing, IncompleteOptions } from "./incomplete-drawing.js";
+export { parseIncompleteGame } from "./incomplete.js";
+export type { Assumption, IncompleteGame, IncompleteGameInput } from "./incomplete.js";
+export { drawNegotiation } from "./negotiation.js";
+export type { NegotiationDrawing, NegotiationOptions } from "./negotiation.js";
+export { drawNucleolus } from "./nucleolus-tutorial.js";
+export type { NucleolusDrawing, NucleolusOptions } from "./nucleolus-tutorial.js";
+export { drawShapley } from "./shapley-tutorial.js";
+export type { ShapleyOptions } from "./shapley-tutorial.js";
+export type { TutorialDrawing } from "./tutorial.js";
+export { nucleolusSteps } from "./nucleolus.js";
+export type { NucleolusSteps, Round } from "./nucleolus.js";

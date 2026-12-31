@@ -1,26 +1,103 @@
-/** Texts and games of the demo page. The pages in English and in Portuguese have the same structure. */
+/**
+ * Texts of the demo page. The pages in English and in Portuguese have the same structure.
+ *
+ * The texts that mention the values of a game are functions of its facts (see `facts.js`), to follow the drawing.
+ * They also receive what is assumed about unknown values, and the version of the story, or null if its values were changed.
+ */
+
+/** Chooses what to say about the power of three parties: one decides alone, all are equal, or two are equal. */
+const powerLesson = ([first, second], [dictator, equal, tied]) =>
+  second === "0%" ? dictator : first === second ? equal : tied;
+
+/** The value of each group, in sentences. */
+function describeEn({ everyone, total, known, unknown, alone, list }) {
+  const pairs = known.map(({ who, without, worth }, k) =>
+    k === 0 ? `Without ${without}, ${who} would earn ${worth}.` : `Without ${without}, the total would be ${worth}.`
+  );
+  const sentences = [`${everyone} earn ${total} together.`, ...pairs];
+  if (unknown.length > 0) sentences.push(`Nobody knows what ${unknown.join(", or ")} would earn.`);
+  if (alone.length > 0) sentences.push(`Alone, ${list(alone.map(({ who, worth }) => `${who} would earn ${worth}`))}.`);
+  return sentences.join(" ");
+}
+
+/** @type {typeof describeEn} */
+function describePt({ everyone, total, known, unknown, alone, list }) {
+  const pairs = known.map(({ who, without, worth }, k) =>
+    k === 0 ? `Sem ${without}, ${who} ganhariam ${worth}.` : `Sem ${without}, o total seria ${worth}.`
+  );
+  const sentences = [`${everyone} ganham ${total} em conjunto.`, ...pairs];
+  if (unknown.length > 0) sentences.push(`Ninguém sabe quanto ganhariam ${unknown.join(", nem ")}.`);
+  if (alone.length > 0)
+    sentences.push(`Por conta própria, ${list(alone.map(({ who, worth }) => `${who} ganharia ${worth}`))}.`);
+  return sentences.join(" ");
+}
 
 const en = {
+  describe: describeEn,
   title: "How should we split what we earn together?",
   lead: "When people work together, they earn more than apart. These drawings show the ways to split the result, and who would rather leave.",
   other: "Português",
   stories: {
-    explore: [
-      "Three partners and one company",
-      "Ana, Bia and Caio earn 100 together. Without Caio, the other two would earn 60. Without Bia, 40. Without Ana, 20. Drag the point: a split in the green area gives no group a reason to leave.",
-    ],
-    shapley: [
-      "What each one adds",
-      "Imagine the same partners arriving at the company one at a time. Each one receives what they add to the group that is already there. The order is a matter of luck, so we take the average of all of them. It is the Shapley value.",
-    ],
-    nucleolus: [
-      "The most dissatisfied first",
-      "Someone died and left 200, but owes 100 to Ana, 200 to Bia and 300 to Caio. The Talmud says that they should receive 50, 75 and 75, and for centuries nobody knew why. The answer is the nucleolus: reduce the largest dissatisfaction, then the next one, until a single split is left.",
-    ],
-    unknown: [
-      "And if we do not know everything?",
-      "Ana and Bia have worked together, but the other pairs never existed, and nobody knows what they would be worth. If larger groups gain more, some splits are stable anyway: the ones in the darker area. The others depend on the answer. Find out the value of a pair, or assume less, and watch the areas.",
-    ],
+    negotiation: {
+      title: "Two people and one agreement",
+      text: ({ players: [a, b], total, batnas, apart, zone }) =>
+        `${a} and ${b} can open a company and earn ${total} together. Without an agreement, ${a} earns ${batnas[0]} in another job and ${b} earns ${batnas[1]}. That alternative is the BATNA of each one, and nobody accepts less. ` +
+        (zone
+          ? `So the agreement works if ${a} receives from ${zone[0]} to ${zone[1]}: that is the ZOPA, the zone of possible agreement. Drag the point to negotiate.`
+          : `The two alternatives add up to ${apart}, more than the company would earn, so there is no zone of possible agreement.`),
+    },
+    explore: {
+      title: "Three partners and one company",
+      text: (game) =>
+        `Now there are three, and pairs have alternatives too. ${describeEn(game)} ` +
+        (game.isStable
+          ? "The green area plays the part of the ZOPA and is called the core: a split inside it gives no group a reason to leave."
+          : "With these values there is no green area: whatever the split, some group has a reason to leave."),
+    },
+    shapley: {
+      title: "What each one adds",
+      text: ({ players: [a, b, c], added }) =>
+        "Imagine the same partners arriving at the company one at a time. Each one receives what they add to the group that is already there. " +
+        `If ${a} arrives first, then ${b}, and ${c} is the last, ${a} receives ${added[0]}, ${b} receives ${added[1]} and ${c} receives ${added[2]}. ` +
+        "The order is a matter of luck, so we take the average of all of them. It is the Shapley value.",
+    },
+    power: {
+      title: "Votes are not power",
+      text: ({ players: [a, b, c], shares }, { variant: { seats } }) =>
+        `A parliament has 100 seats, and a law needs 51 votes. Party ${a} has ${seats[0]} seats, party ${b} has ${seats[1]} and party ${c} has ${seats[2]}. ` +
+        "Now the parties support a law one at a time, and the one that completes the majority scores. The average is the Shapley–Shubik power index: " +
+        `${shares[0]} for ${a}, ${shares[1]} for ${b} and ${shares[2]} for ${c}. ` +
+        powerLesson(shares, [
+          `${a} decides alone, and the others have no power at all.`,
+          "The parties have different sizes, but any two of them have the majority, so the power is the same.",
+          `${b} and ${c} have the same power, because either of them is enough to complete the majority of ${a}.`,
+        ]),
+      choose: "Seats:",
+    },
+    model: {
+      title: "Why did the model say that?",
+      text: ({ players: [a, b, c], everyone, total, average, first }) =>
+        `A model estimates the price of houses. Its average answer is 300 thousand, and for this house the answer differs by ${total} thousand. How much of that comes from each feature? ` +
+        `Here the players are the features: ${everyone}. A group is worth the change in the estimate when the model knows only those features. With ${a} alone, for example, it is ${first} thousand. ` +
+        `The Shapley value divides the difference: ${average[0]} for ${a}, ${average[1]} for ${b} and ${average[2]} for ${c}. This is the idea of SHAP, a popular method to explain machine learning models.`,
+    },
+    nucleolus: {
+      title: "The most dissatisfied first",
+      text: ({ players: [a, b, c], total, nucleolusAmounts, list }, { variant }) =>
+        variant
+          ? `Someone died and left ${total}, but owes 100 to ${a}, 200 to ${b} and 300 to ${c}. The Talmud says that they should receive ${list(nucleolusAmounts)}, and for centuries nobody knew why. The answer is the nucleolus: reduce the largest dissatisfaction, then the next one, until a single split is left.`
+          : "With these values, the game is no longer the estate of the Talmud, but the idea is the same: reduce the largest dissatisfaction, then the next one, until a single split is left." +
+            (nucleolusAmounts ? ` Here, they receive ${list(nucleolusAmounts)}.` : ""),
+      choose: "Estate:",
+    },
+    unknown: {
+      title: "And if we do not know everything?",
+      text: (game, { assume }) =>
+        `${describeEn(game)} ` +
+        (game.unknown.length > 0
+          ? `${assume === "convex" ? "If larger groups gain more" : "If all we assume is that joining never hurts"}, the splits in the darker area, when there is one, are stable anyway. The ones in the light area depend on the answer. Find out the value of a pair, or change what we assume, and watch the areas.`
+          : "Now every value is known, and there is nothing left to doubt. Hide the value of a pair to see what changes."),
+    },
   },
   yours: "Now, your game",
   yoursText: "Start from an example and change the values. The code and the link follow the drawing.",
@@ -52,26 +129,71 @@ const en = {
 
 /** @type {typeof en} */
 const pt = {
+  describe: describePt,
   title: "Como dividir o que ganhamos juntos?",
   lead: "Quem trabalha em conjunto ganha mais do que separado. Estes desenhos mostram as formas de dividir o resultado e quem prefere sair.",
   other: "English",
   stories: {
-    explore: [
-      "Três sócios e uma empresa",
-      "Ana, Bia e Caio ganham 100 juntos. Sem Caio, as outras duas ganhariam 60. Sem Bia, seriam 40. Sem Ana, 20. Arraste o ponto: uma divisão na área verde não dá a nenhum grupo motivo para sair.",
-    ],
-    shapley: [
-      "O que cada um acrescenta",
-      "Imagine os mesmos sócios chegando à empresa um de cada vez. Cada um recebe o que acrescenta ao grupo que já está lá. Como a ordem depende da sorte, tiramos a média de todas. O resultado é o valor de Shapley.",
-    ],
-    nucleolus: [
-      "Primeiro, os mais insatisfeitos",
-      "Alguém morreu e deixou 200, mas devia 100 a Ana, 200 a Bia e 300 a Caio. O Talmude manda pagar 50, 75 e 75, e por séculos ninguém soube explicar por quê. A resposta é o nucleolus: reduzir a maior insatisfação, depois a seguinte, até sobrar uma única divisão.",
-    ],
-    unknown: [
-      "E se não soubermos tudo?",
-      "Ana e Bia já trabalharam juntas, mas as outras duplas nunca existiram, e ninguém sabe quanto valeriam. Se grupos maiores ganham mais, algumas divisões são estáveis mesmo assim: as da área mais escura. As outras dependem da resposta. Descubra o valor de uma dupla ou suponha menos e veja as áreas mudarem.",
-    ],
+    negotiation: {
+      title: "Duas pessoas e um acordo",
+      text: ({ players: [a, b], total, batnas, apart, zone }) =>
+        `${a} e ${b} podem abrir uma empresa e ganhar ${total} em conjunto. Sem acordo, ${a} ganha ${batnas[0]} em outro emprego e ${b} ganha ${batnas[1]}. Essa alternativa é a BATNA de cada pessoa, e ninguém aceita menos do que ela. ` +
+        (zone
+          ? `Por isso, o acordo funciona se ${a} receber de ${zone[0]} a ${zone[1]}: é a ZOPA, a zona de acordo possível. Arraste o ponto para negociar.`
+          : `As duas alternativas somam ${apart}, mais do que a empresa ganharia, e por isso não há zona de acordo possível.`),
+    },
+    explore: {
+      title: "Três sócios e uma empresa",
+      text: (game) =>
+        `Agora são três, e as duplas também têm alternativas. ${describePt(game)} ` +
+        (game.isStable
+          ? "A área verde faz o papel da ZOPA e se chama núcleo: uma divisão dentro dela não dá a nenhum grupo motivo para sair."
+          : "Com estes valores não há área verde: em qualquer divisão, algum grupo tem motivo para sair."),
+    },
+    shapley: {
+      title: "O que cada um acrescenta",
+      text: ({ players: [a, b, c], added }) =>
+        "Imagine os mesmos sócios chegando à empresa um de cada vez. Cada um recebe o que acrescenta ao grupo que já está lá. " +
+        `Se ${a} chegar primeiro, ${b} depois e ${c} por último, ${a} recebe ${added[0]}, ${b} recebe ${added[1]} e ${c} recebe ${added[2]}. ` +
+        "Como a ordem depende da sorte, tiramos a média de todas. O resultado é o valor de Shapley.",
+    },
+    power: {
+      title: "Ter votos não é ter poder",
+      text: ({ players: [a, b, c], shares }, { variant: { seats } }) =>
+        `Um parlamento tem 100 cadeiras, e uma lei precisa de 51 votos. O partido ${a} tem ${seats[0]} cadeiras, o ${b} tem ${seats[1]} e o ${c} tem ${seats[2]}. ` +
+        "Agora os partidos apoiam uma lei um de cada vez, e quem completa a maioria marca um ponto. A média é o índice de poder de Shapley–Shubik: " +
+        `${shares[0]} para ${a}, ${shares[1]} para ${b} e ${shares[2]} para ${c}. ` +
+        powerLesson(shares, [
+          `${a} decide sem ninguém, e os outros não têm poder algum.`,
+          "Os partidos têm tamanhos diferentes, mas quaisquer dois formam maioria, e por isso o poder é igual.",
+          `${b} e ${c} têm o mesmo poder, porque qualquer um dos dois basta para ${a} completar a maioria.`,
+        ]),
+      choose: "Cadeiras:",
+    },
+    model: {
+      title: "Por que o modelo respondeu isso?",
+      text: ({ players: [a, b, c], everyone, total, average, first }) =>
+        `Um modelo de aprendizado de máquina estima o preço de casas. A resposta média é 300 mil, e para esta casa a diferença foi de ${total} mil. Quanto disso vem de cada característica? ` +
+        `Aqui os jogadores são as características: ${everyone}. Um grupo vale o quanto a estimativa muda quando o modelo conhece apenas essas características. Só com ${a}, por exemplo, são ${first} mil. ` +
+        `O valor de Shapley reparte a diferença: ${average[0]} para ${a}, ${average[1]} para ${b} e ${average[2]} para ${c}. É a ideia do SHAP, um método muito usado para explicar modelos.`,
+    },
+    nucleolus: {
+      title: "Primeiro, os mais insatisfeitos",
+      text: ({ players: [a, b, c], total, nucleolusAmounts, list }, { variant }) =>
+        variant
+          ? `Alguém morreu e deixou ${total}, mas devia 100 a ${a}, 200 a ${b} e 300 a ${c}. O Talmude manda pagar ${list(nucleolusAmounts)}, e por séculos ninguém soube explicar por quê. A resposta é o nucleolus: reduzir a maior insatisfação, depois a seguinte, até sobrar uma única divisão.`
+          : "Com estes valores, o jogo deixou de ser a herança do Talmude, mas a ideia é a mesma: reduzir a maior insatisfação, depois a seguinte, até sobrar uma única divisão." +
+            (nucleolusAmounts ? ` Aqui, eles recebem ${list(nucleolusAmounts)}.` : ""),
+      choose: "Patrimônio:",
+    },
+    unknown: {
+      title: "E se não soubermos tudo?",
+      text: (game, { assume }) =>
+        `${describePt(game)} ` +
+        (game.unknown.length > 0
+          ? `${assume === "convex" ? "Se grupos maiores ganham mais" : "Se supomos apenas que juntar-se nunca atrapalha"}, as divisões da área mais escura, quando ela existe, são estáveis mesmo assim. As da área clara dependem da resposta. Descubra o valor de uma dupla ou mude a suposição e veja as áreas mudarem.`
+          : "Agora todos os valores são conhecidos, e não resta dúvida. Esconda o valor de uma dupla para ver o que muda."),
+    },
   },
   yours: "Agora, o seu jogo",
   yoursText: "Comece por um exemplo e mude os valores. O código e o link acompanham o desenho.",
@@ -105,22 +227,3 @@ const pt = {
 };
 
 export const texts = { en, pt };
-
-export const PLAYERS = ["Ana", "Bia", "Caio"];
-
-/** Games of the stories, one for each drawing. `null` is a value that is not known. */
-export const storyGames = {
-  explore: { "Ana,Bia": 60, "Ana,Caio": 40, "Bia,Caio": 20, "Ana,Bia,Caio": 100 },
-  shapley: { "Ana,Bia": 60, "Ana,Caio": 40, "Bia,Caio": 20, "Ana,Bia,Caio": 100 },
-  nucleolus: { "Bia,Caio": 100, "Ana,Bia,Caio": 200 },
-  unknown: { "Ana,Bia": 60, "Ana,Caio": null, "Bia,Caio": null, "Ana,Bia,Caio": 100 },
-};
-
-/** Games to start from. */
-export const exampleGames = {
-  water: { "Ana,Bia": 60, "Ana,Caio": 60, "Bia,Caio": 60, "Ana,Bia,Caio": 120 },
-  gas: { "Ana,Bia": 70, "Ana,Caio": 50, "Bia,Caio": 30, "Ana,Bia,Caio": 100 },
-  gloves: { "Ana,Bia": 1, "Ana,Caio": 1, "Ana,Bia,Caio": 1 },
-  majority: { "Ana,Bia": 1, "Ana,Caio": 1, "Bia,Caio": 1, "Ana,Bia,Caio": 1 },
-  talmud: { "Bia,Caio": 100, "Ana,Bia,Caio": 200 },
-};

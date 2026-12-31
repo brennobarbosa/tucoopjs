@@ -1,12 +1,13 @@
 # Interactive drawings
 
-Four functions draw a game with 3 players from the value of each group. They need no server and no Python.
+These functions draw a small game from the value of each group. `drawNegotiation` is for 2 players, and the others are for 3. They need no server and no Python.
 
 ```js
-import { draw, drawIncomplete, drawNucleolus, drawShapley } from "tucoopjs";
+import { draw, drawIncomplete, drawNegotiation, drawNucleolus, drawShapley } from "tucoopjs";
 
 const game = { v: { "Ana,Bia": 60, "Ana,Caio": 40, "Bia,Caio": 20, "Ana,Bia,Caio": 100 } };
 
+drawNegotiation("#deal", { v: { Ana: 40, Bia: 20, "Ana,Bia": 100 } });
 draw("#explore", game);
 drawShapley("#shapley", game);
 drawNucleolus("#nucleolus", game);
@@ -15,6 +16,7 @@ drawIncomplete("#unknown", { v: { ...game.v, "Ana,Caio": null } });
 
 | Function | What it shows |
 |---|---|
+| `drawNegotiation` | Two players: the BATNA of each one and the agreements that suit both, the ZOPA |
 | `draw` | The core and a split that can be dragged, with the dissatisfaction of each group |
 | `drawShapley` | The players arrive one by one, in every order, and the average is the Shapley value |
 | `drawNucleolus` | The largest dissatisfaction allowed goes down, round by round, until one split is left |
@@ -33,16 +35,28 @@ In `drawIncomplete`, `null` stands for a value that is not known. Only pairs can
 
 The buttons reveal or hide the value of each pair. For more players, and for the theory, see [Incomplete games](https://brennobarbosa.github.io/tucoopy/theory/incomplete_games/) in tucoopy.
 
+## In a page without a build step
+
+`npm run build:browser` writes `dist/browser/drawings.js`, a single file with these drawings:
+
+```html
+<div id="game"></div>
+<script type="module">
+  import { draw } from "./drawings.js";
+  draw("#game", { v: { AB: 60, AC: 40, BC: 20, ABC: 100 } });
+</script>
+```
+
 ## Options
 
 | Option | Meaning | Default |
 |---|---|---|
 | `lang` | `"en"` or `"pt"` | language of the page |
-| `theme` | `"auto"`, `"light"` or `"dark"` | `"auto"`, which follows the system |
+| `theme` | `"auto"`, `"light"` or `"dark"` | `"auto"`, which follows the `color-scheme` of the page |
 | `controls` | show the fields that change the game | `true` |
 | `onChange` | function called when the game changes | – |
-| `allocation` | initial split, only in `draw` | Shapley value |
+| `allocation` | initial split, in `draw` and `drawNegotiation` | Shapley value |
 
 ## Methods
 
-All of them return an object with `game`, `setGame(game)`, `toSVG()` and `destroy()`. `draw` also has `allocation` and `setAllocation(x)`. `drawIncomplete` has `allocation`, `assume` and `setAssumption(name)`. The step-by-step drawings have `goTo(position)`, where 0 is the start.
+All of them return an object with `game`, `setGame(game)`, `toSVG()` and `destroy()`. `draw` and `drawNegotiation` also have `allocation` and `setAllocation(x)`. `drawIncomplete` has `allocation`, `assume` and `setAssumption(name)`. The step-by-step drawings have `goTo(position)`, where 0 is the start.

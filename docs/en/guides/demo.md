@@ -1,9 +1,12 @@
 # Demo
 
-The page in `demo/` presents the [interactive drawings](interactive.md) with one story for each:
+The page in `demo/` presents the [interactive drawings](interactive.md) with one story for each idea. The texts follow the values: change a number in the drawing, and the story changes too.
 
+- two people and one agreement: BATNA and ZOPA, as in negotiation courses;
 - three partners and one company: the core and a split that can be dragged;
 - what each one adds: the Shapley value;
+- the power of three parties in a vote: the Shapley–Shubik index;
+- why a machine learning model gave an answer: the idea of SHAP;
 - an estate that does not cover the debts, from the Talmud: the nucleolus;
 - pairs whose value nobody knows: the splits that are stable anyway.
 

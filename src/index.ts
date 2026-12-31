@@ -267,19 +267,5 @@ export function parseAnimationSpec(raw: unknown): AnimationSpec {
   return spec as AnimationSpec;
 }
 
-// Interactive explorer
-export { draw } from "./explorer/draw.js";
-export type { Drawing, DrawOptions as ExplorerOptions } from "./explorer/draw.js";
-export { parseGame } from "./explorer/game.js";
-export type { Game, GameInput } from "./explorer/game.js";
-export { drawIncomplete } from "./explorer/incomplete-drawing.js";
-export type { IncompleteDrawing, IncompleteOptions } from "./explorer/incomplete-drawing.js";
-export { parseIncompleteGame } from "./explorer/incomplete.js";
-export type { Assumption, IncompleteGame, IncompleteGameInput } from "./explorer/incomplete.js";
-export { drawNucleolus } from "./explorer/nucleolus-tutorial.js";
-export type { NucleolusDrawing, NucleolusOptions } from "./explorer/nucleolus-tutorial.js";
-export { drawShapley } from "./explorer/shapley-tutorial.js";
-export type { ShapleyOptions } from "./explorer/shapley-tutorial.js";
-export type { TutorialDrawing } from "./explorer/tutorial.js";
-export { nucleolusSteps } from "./explorer/nucleolus.js";
-export type { NucleolusSteps, Round } from "./explorer/nucleolus.js";
+// Interactive drawings
+export * from "./explorer/index.js";

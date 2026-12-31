@@ -71,6 +71,15 @@ const en = {
   depends: (conditions: string[]) => `We cannot tell yet. This split is stable if ${conditions.join(", and if ")}.`,
   condition: (who: string, most: string) => `${who} are worth at most ${most}`,
   contradiction: "These values contradict what we assume. Change a value or the assumption.",
+  zopa: "ZOPA, the zone of possible agreement",
+  batna: (who: string, worth: string) => `${who}'s BATNA: ${worth}`,
+  batnaHint: "What each one is worth alone is their BATNA, the best alternative if there is no agreement.",
+  halfGain: "Gain divided equally",
+  gain: "gain",
+  getsAll: (who: string) => `${who} gets everything`,
+  inZopa: "Neither does better alone. This agreement is in the ZOPA.",
+  noZopa: (together: string, apart: string) =>
+    `There is no ZOPA: together they are worth ${together}, less than the ${apart} of the two alternatives.`,
   already: "Only one split gives each player at least what they are worth alone. It is the nucleolus.",
 };
 
@@ -147,6 +156,15 @@ const pt: typeof en = {
   depends: (conditions) => `Ainda não dá para saber. Esta divisão é estável se ${conditions.join(", e se ")}.`,
   condition: (who, most) => `${who} valerem no máximo ${most}`,
   contradiction: "Estes valores contradizem o que supomos. Mude um valor ou a suposição.",
+  zopa: "ZOPA, a zona de acordo possível",
+  batna: (who, worth) => `BATNA de ${who}: ${worth}`,
+  batnaHint: "O que cada pessoa vale sozinha é a sua BATNA, a melhor alternativa se não houver acordo.",
+  halfGain: "Ganho dividido ao meio",
+  gain: "ganho",
+  getsAll: (who) => `${who} fica com tudo`,
+  inZopa: "Ninguém ganharia mais sozinho. Este acordo está na ZOPA.",
+  noZopa: (together, apart) =>
+    `Não há ZOPA: em conjunto valem ${together}, menos que os ${apart} das duas alternativas somadas.`,
   already: "Só uma divisão dá a cada jogador pelo menos o que ele vale por conta própria. Ela é o nucleolus.",
 };
 

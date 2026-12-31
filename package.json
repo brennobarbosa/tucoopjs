@@ -28,7 +28,7 @@
     "scripts": {
         "build:lib": "tsc -p tsconfig.json",
         "build": "npm run build:lib && node scripts/copy-demo-dist.mjs && node scripts/copy-demo-specs.mjs",
-        "build:umd": "tsup",
+        "build:browser": "tsup",
         "test": "npm run build:lib && node --test",
         "prepack": "npm run build:lib",
         "sync:format": "node scripts/sync-format.mjs",
@@ -37,8 +37,8 @@
         "docs:site:pt": "mkdocs build -f mkdocs.pt.yml",
         "docs:all": "npm run docs:api && npm run docs:site && npm run docs:site:pt",
         "docs": "npm run docs:api",
-        "format": "prettier --write src/explorer demo/explorer.js demo/texts.js demo/index.html demo/explorer.css test/explorer.test.mjs",
-        "format:check": "prettier --check src/explorer demo/explorer.js demo/texts.js demo/index.html demo/explorer.css test/explorer.test.mjs"
+        "format": "prettier --write src/explorer demo/explorer.js demo/facts.js demo/games.js demo/texts.js demo/index.html demo/explorer.css test/explorer.test.mjs",
+        "format:check": "prettier --check src/explorer demo/explorer.js demo/facts.js demo/games.js demo/texts.js demo/index.html demo/explorer.css test/explorer.test.mjs"
     },
     "devDependencies": {
         "ajv": "^8.17.0",

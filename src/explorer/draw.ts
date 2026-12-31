@@ -133,7 +133,7 @@ class Explorer implements Drawing {
   }
 
   toSVG(): string {
-    return exportSVG(this.panel.drawing, this.options.theme);
+    return exportSVG(this.panel.drawing);
   }
 
   destroy(): void {
@@ -156,7 +156,7 @@ class Explorer implements Drawing {
 
     if (this.options.controls === false) {
       side.remove();
-      this.panel.root.querySelector(".root")?.classList.add("plain");
+      this.panel.layout.classList.add("plain");
       return;
     }
     const reset = button(text.reset, () => {

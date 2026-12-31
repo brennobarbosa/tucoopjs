@@ -1,10 +1,30 @@
 /** Demo page: one story for each drawing, and a place to build a game and take its code. */
 
-import { draw, drawIncomplete, drawNucleolus, drawShapley, parseGame } from "./dist/index.js";
-import { PLAYERS, exampleGames, storyGames, texts } from "./texts.js";
+import {
+  draw,
+  drawIncomplete,
+  drawNegotiation,
+  drawNucleolus,
+  drawShapley,
+  parseGame,
+  parseIncompleteGame,
+} from "./dist/index.js";
+import { factsOf, negotiationFactsOf } from "./facts.js";
+import { PLAYERS, exampleGames, storyGames, variants } from "./games.js";
+import { texts } from "./texts.js";
 
-/** The function that makes each drawing. */
+/** The function that makes each drawing of a game with 3 players. */
 const drawings = { explore: draw, shapley: drawShapley, nucleolus: drawNucleolus, unknown: drawIncomplete };
+/** The stories, in order. */
+const storyDrawings = {
+  negotiation: drawNegotiation,
+  explore: draw,
+  shapley: drawShapley,
+  power: drawShapley,
+  model: drawShapley,
+  nucleolus: drawNucleolus,
+  unknown: drawIncomplete,
+};
 
 const $ = (id) => document.getElementById(id);
 
@@ -12,6 +32,14 @@ function element(tag, properties = {}, ...children) {
   const node = Object.assign(document.createElement(tag), properties);
   node.append(...children);
   return node;
+}
+
+/** Writes a text with its numbers in bold, because they change with the drawing. */
+function write(node, text) {
+  if (node.textContent === text) return;
+  // The split keeps the numbers at the odd positions.
+  const parts = text.split(/([-−]?\d(?:[\d.,]*\d)?%?)/);
+  node.replaceChildren(...parts.map((part, k) => (k % 2 ? element("b", { textContent: part }) : part)));
 }
 
 // ---- state of the page ----
@@ -67,27 +95,45 @@ function writeAddress() {
 
 let shownStories = [];
 
-function showStories() {
-  const t = texts[state.lang];
-  shownStories.forEach((drawing) => drawing.destroy());
-  const sections = Object.keys(drawings).map((name) => {
-    const [title, text] = t.stories[name];
-    return element(
-      "section",
-      { id: name },
-      element("h2", { textContent: title }),
-      element("p", { className: "text", textContent: text }),
-      element("div", { className: "drawing" })
-    );
+/** Section with the title, the text and the drawing of a story. The text follows the values of the drawing. */
+function createStory(name) {
+  const { lang } = state;
+  const story = texts[lang].stories[name];
+  const facts = name === "negotiation" ? negotiationFactsOf : factsOf;
+  const versions = (variants[name] ?? []).map((variant) => ({ ...variant, values: parseGame(variant.game).values }));
+
+  const text = element("p", { className: "text" });
+  const chips = versions.map((variant) => {
+    const chip = element("button", { type: "button", textContent: variant.name });
+    chip.addEventListener("click", () => drawing.setGame(variant.game));
+    return chip;
   });
+  const place = element("div", { className: "drawing" });
+  const section = element("section", { id: name }, element("h2", { textContent: story.title }), text);
+  if (chips.length > 0) section.append(element("div", { className: "chips" }, story.choose, ...chips));
+  section.append(place);
+
+  const tell = ({ game, assume }) => {
+    const variant = versions.find(({ values }) => values.join() === game.values.join()) ?? null;
+    chips.forEach((chip, k) => chip.setAttribute("aria-pressed", String(versions[k] === variant)));
+    write(text, story.text(facts(game, lang), { assume, variant }));
+  };
+  const drawing = storyDrawings[name](place, storyGames[name][lang] ?? storyGames[name], {
+    lang,
+    assume: "convex",
+    // The values of a vote come from the seats, so they are not edited one by one.
+    controls: name !== "power",
+    onChange: tell,
+  });
+  tell(drawing);
+  return { section, drawing };
+}
+
+function showStories() {
+  shownStories.forEach(({ drawing }) => drawing.destroy());
+  shownStories = Object.keys(storyDrawings).map(createStory);
+  const sections = shownStories.map(({ section }) => section);
   $("stories").replaceChildren(...sections);
-  shownStories = sections.map((section) =>
-    drawings[section.id](
-      section.querySelector(".drawing"),
-      { players: PLAYERS, v: storyGames[section.id] },
-      { lang: state.lang, assume: "convex" }
-    )
-  );
 
   // The address keeps the game, so these links scroll without changing it.
   const links = [...sections, $("yours")].map((section) => {
@@ -155,6 +201,22 @@ function chips(names, active, choose) {
   });
 }
 
+/** What the example is about or, once its values change, what each group is worth. */
+function showAbout() {
+  const t = texts[state.lang];
+  const facts = factsOf(parseIncompleteGame(ownGame()), state.lang);
+  write($("about"), state.example ? t.examples[state.example][1] : t.describe(facts));
+}
+
+/** Forgets the example if its values have changed. */
+function checkExample() {
+  if (!state.example) return;
+  const valuesOf = (v) => parseGame({ players: state.players, v }).values.join();
+  if (valuesOf(state.v) === valuesOf(exampleGames[state.example])) return;
+  state.example = null;
+  for (const chip of $("examples").children) chip.setAttribute("aria-pressed", "false");
+}
+
 function showOwn() {
   const t = texts[state.lang];
   const exampleNames = Object.fromEntries(Object.entries(t.examples).map(([id, [name]]) => [id, name]));
@@ -167,7 +229,7 @@ function showOwn() {
     });
   $("examples").replaceChildren(...chips(exampleNames, state.example, chooseExample));
   $("views").replaceChildren(...chips(t.views, state.view, (id) => (state.view = id)));
-  $("about").textContent = state.example ? t.examples[state.example][1] : "";
+  showAbout();
 
   ownDrawing?.destroy();
   ownDrawing = drawings[state.view]("#game", ownGame(), {
@@ -179,6 +241,8 @@ function showOwn() {
       const { hidden } = state;
       keep(game);
       if (state.view !== "unknown") state.hidden = hidden;
+      checkExample();
+      showAbout();
       showCode();
       writeAddress();
     },

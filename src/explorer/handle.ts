@@ -1,8 +1,7 @@
-/** The point that the person drags in the triangle. */
+/** The point that the person drags in the drawing. */
 
 import { svg } from "./dom.js";
 import type { Point } from "./simplex.js";
-import { HEIGHT, WIDTH } from "./simplex.js";
 
 /** Movement of each arrow key. */
 const DIRECTIONS: Record<string, Point> = {
@@ -57,9 +56,10 @@ export class DraggablePoint {
     const { drawing } = this;
     const follow = (event: PointerEvent) => {
       const area = drawing.getBoundingClientRect();
+      const { width, height } = drawing.viewBox.baseVal;
       this.onMove({
-        x: ((event.clientX - area.left) / area.width) * WIDTH,
-        y: ((event.clientY - area.top) / area.height) * HEIGHT,
+        x: ((event.clientX - area.left) / area.width) * width,
+        y: ((event.clientY - area.top) / area.height) * height,
       });
     };
     let isDragging = false;
