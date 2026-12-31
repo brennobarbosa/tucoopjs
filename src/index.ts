@@ -7,7 +7,9 @@
  */
 
 import type { AnimationSpec } from "./types.js";
+import { SCHEMA_VERSION } from "./types.js";
 
+export { SCHEMA_VERSION } from "./types.js";
 export type { AnimationSpec } from "./types.js";
 export type { CharacteristicEntry, GameSpec, SeriesSpec, FrameSpec } from "./types.js";
 export { AnimationPlayer } from "./player.js";
@@ -36,6 +38,20 @@ export {
 export type { AnalysisSummary, SetSummary, SolutionSummary, SummarizeOptions } from "./present.js";
 export { formatAnalysisSummary, summarizeAnalysis } from "./present.js";
 
+/** A spec can be read if it has the same major version and a minor version that is not newer. */
+function checkSchemaVersion(version: unknown): void {
+  if (typeof version !== "string" || !/^\d+\.\d+(\.\d+)?$/.test(version)) {
+    throw new Error(`Invalid spec: schema_version must look like "${SCHEMA_VERSION}"`);
+  }
+  const [major, minor] = version.split(".").map(Number) as [number, number];
+  const [ownMajor, ownMinor] = SCHEMA_VERSION.split(".").map(Number) as [number, number];
+  if (major !== ownMajor || minor > ownMinor) {
+    throw new Error(
+      `Invalid spec: schema_version ${version} is not supported (this version reads up to ${ownMajor}.${ownMinor})`
+    );
+  }
+}
+
 /**
  * Converts a raw JSON value (e.g. from `await fetch(...).then(r => r.json())`) into an `AnimationSpec`.
  *
@@ -50,9 +66,7 @@ export function parseAnimationSpec(raw: unknown): AnimationSpec {
   }
   // Shallow copy: a missing `series` is filled in below without touching the caller's object.
   const spec = { ...raw } as AnimationSpec;
-  if (typeof spec.schema_version !== "string" || spec.schema_version.length === 0) {
-    throw new Error("Invalid spec: schema_version must be a non-empty string");
-  }
+  checkSchemaVersion(spec.schema_version);
   if (!spec.game || typeof spec.game !== "object") {
     throw new Error("Invalid spec: game");
   }
@@ -74,6 +88,7 @@ export function parseAnimationSpec(raw: unknown): AnimationSpec {
   if (!Array.isArray(spec.game.characteristic_function)) {
     throw new Error("Invalid spec: game.characteristic_function must be an array");
   }
+  const seen = new Set<number>();
   for (const e of spec.game.characteristic_function) {
     if (typeof e !== "object" || e === null) {
       throw new Error("Invalid spec: characteristic_function entry must be an object");
@@ -90,6 +105,13 @@ export function parseAnimationSpec(raw: unknown): AnimationSpec {
     if (typeof em.value !== "number" || !Number.isFinite(em.value)) {
       throw new Error("Invalid spec: characteristic_function.value must be a finite number");
     }
+    if (e.coalition_mask === 0 && e.value !== 0) {
+      throw new Error("Invalid spec: the empty coalition (coalition_mask=0) must have value 0");
+    }
+    if (seen.has(e.coalition_mask)) {
+      throw new Error(`Invalid spec: characteristic_function has coalition_mask=${e.coalition_mask} more than once`);
+    }
+    seen.add(e.coalition_mask);
   }
 
   // `series` is part of the canonical renderer contract, but for convenience we accept
@@ -141,24 +163,10 @@ export function parseAnimationSpec(raw: unknown): AnimationSpec {
     }
   }
 
-  const coreVerts = spec.analysis?.core?.vertices;
-  if (coreVerts !== undefined) {
-    if (!Array.isArray(coreVerts)) {
-      throw new Error("Invalid spec: analysis.core.vertices must be an array");
-    }
-    for (const v of coreVerts) {
-      if (!Array.isArray(v) || v.length !== n) {
-        throw new Error("Invalid spec: analysis.core.vertices entries must be length n_players");
-      }
-      for (const xi of v) {
-        if (typeof xi !== "number" || !Number.isFinite(xi)) {
-          throw new Error("Invalid spec: analysis.core.vertices must contain finite numbers");
-        }
-      }
-    }
+  if ((spec.analysis as any)?.core !== undefined) {
+    throw new Error("Invalid spec: analysis.core is no longer supported; use analysis.sets.core");
   }
 
-  // New structured analysis: sets + solutions (optional).
   const sets = (spec.analysis as any)?.sets;
   if (sets !== undefined) {
     if (typeof sets !== "object" || sets === null || Array.isArray(sets)) {

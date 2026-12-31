@@ -395,13 +395,13 @@ export function deriveAnalysis(spec: AnimationSpec, opts: DeriveAnalysisOptions 
 
     if (overwrite || sets.imputation?.vertices === undefined) {
       const verts = imputationVertices(spec, tol);
-      if (verts.length > 0 || overwrite) sets.imputation = { ...(sets.imputation ?? {}), vertices: verts };
+      sets.imputation = { ...(sets.imputation ?? {}), vertices: verts };
     }
 
     // Pure core (ε=0). If the spec includes `analysis.sets.epsilon_core.epsilon`, we also try that.
     if (overwrite || sets.core?.vertices === undefined) {
       const verts = coreVertices(spec, 0, tol);
-      if (verts.length > 0 || overwrite) sets.core = { ...(sets.core ?? {}), vertices: verts };
+      sets.core = { ...(sets.core ?? {}), vertices: verts };
     }
 
     const eps = (sets.epsilon_core as any)?.epsilon;

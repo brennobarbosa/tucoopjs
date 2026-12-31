@@ -29,9 +29,16 @@ async function loadValidator(): Promise<(data: unknown) => boolean> {
     const mod = await import("ajv/dist/2020.js");
     const Ajv2020 = (mod as any).default as new (opts: any) => any;
 
-    const { readFile } = await import("node:fs/promises");
     const schemaUrl = new URL("../schema/tucoop-animation.schema.json", import.meta.url);
-    const schema = JSON.parse(await readFile(schemaUrl, "utf8"));
+    let schema: unknown;
+    if (schemaUrl.protocol === "file:") {
+      const { readFile } = await import("node:fs/promises"); // Node's fetch does not read files
+      schema = JSON.parse(await readFile(schemaUrl, "utf8"));
+    } else {
+      const response = await fetch(schemaUrl);
+      if (!response.ok) throw new Error(`Could not load ${schemaUrl.href} (HTTP ${response.status})`);
+      schema = await response.json();
+    }
 
     const ajv = new Ajv2020({
       allErrors: true,

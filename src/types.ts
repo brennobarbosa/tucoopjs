@@ -39,21 +39,16 @@ export type SeriesSpec = {
   frames: FrameSpec[];
 };
 
-/**
- * Input contract consumed by the JS renderer.
- *
- * The canonical schema lives in this monorepo under `schema/tucoop-animation.schema.json`.
- */
+/** Version of the format that this package reads and writes. */
+export const SCHEMA_VERSION = "0.2.0";
 
 export type AnimationSpec = {
+  /** Version of the format, e.g. "0.2.0". See `SCHEMA_VERSION`. */
   schema_version: string;
   meta?: Record<string, unknown>;
   game: GameSpec;
   analysis?: {
-    // Backward-compatible location (kept for old specs).
-    core?: { vertices: number[][] };
-
-    // New structured analysis (preferred).
+    /** An empty list means that the set is empty; a missing key, that it was not computed. */
     sets?: {
       imputation?: { vertices?: number[][] };
       core?: { vertices?: number[][] };
@@ -83,6 +78,7 @@ export type AnimationSpec = {
     };
     [k: string]: unknown;
   };
+  /** Optional in the JSON file; `parseAnimationSpec` creates a static series when it is missing. */
   series: SeriesSpec[];
   visualization_hints?: Record<string, unknown>;
 };

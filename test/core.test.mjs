@@ -72,7 +72,7 @@ test("parseAnimationSpec rejects malformed input", () => {
 
 test("JSON Schema validation works under Node", async () => {
   await assertAnimationSpecSchema(makeSpec(3, weighted));
-  const res = await validateAnimationSpecSchema({ schema_version: "0.1.0" });
+  const res = await validateAnimationSpecSchema({ schema_version: "0.2.0" });
   assert.equal(res.valid, false);
   assert.ok(res.errors.length > 0);
 });
