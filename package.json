@@ -2,10 +2,29 @@
     "name": "tucoopjs",
     "version": "0.1.0",
     "description": "Interactive drawings of cooperative games: core, Shapley value and the nucleolus step by step",
+    "keywords": [
+        "cooperative-game-theory",
+        "game-theory",
+        "shapley-value",
+        "nucleolus",
+        "core",
+        "coalition",
+        "visualization",
+        "teaching",
+        "svg"
+    ],
+    "homepage": "https://brennobarbosa.github.io/tucoopjs/",
+    "bugs": "https://github.com/brennobarbosa/tucoopjs/issues",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/brennobarbosa/tucoopjs.git"
+    },
     "license": "MIT",
     "type": "module",
     "main": "dist/index.js",
     "types": "dist/index.d.ts",
+    "unpkg": "dist/browser/drawings.js",
+    "jsdelivr": "dist/browser/drawings.js",
     "exports": {
         ".": {
             "types": "./dist/index.d.ts",
@@ -14,11 +33,11 @@
         "./page": "./dist/browser/page.js"
     },
     "sideEffects": [
-        "./dist/page.js",
         "./dist/browser/page.js"
     ],
     "files": [
-        "dist"
+        "dist",
+        "!dist/page.*"
     ],
     "publishConfig": {
         "access": "public"

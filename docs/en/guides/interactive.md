@@ -52,14 +52,14 @@ The buttons reveal or hide the value of each pair. For more players, and for the
 The script of this site makes the drawings that are described in the HTML of a page:
 
 ```html
-<script type="module" src="https://brennobarbosa.github.io/tucoopjs/javascripts/page.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/tucoopjs@0.1/dist/browser/page.js"></script>
 
 <div data-drawing="nucleolus" data-game='{ "v": { "AB": 60, "AC": 40, "BC": 20, "ABC": 100 } }'></div>
 ```
 
 <div data-drawing="nucleolus" data-game='{ "v": { "AB": 60, "AC": 40, "BC": 20, "ABC": 100 } }'></div>
 
-`data-drawing` is `core`, `negotiation`, `shapley`, `nucleolus`, `incomplete` or `four`. The options below go in `data-options`, also in JSON. The script always has the latest version. To keep a copy, run `npm run build:browser` and use `dist/browser/page.js`, or `dist/browser/drawings.js` to call the functions yourself.
+`data-drawing` is `core`, `negotiation`, `shapley`, `nucleolus`, `incomplete` or `four`. The options below go in `data-options`, also in JSON. In the address, `@0.1` is the version: the page keeps working the same way when a new one comes out. To call the functions yourself, see the [quickstart](quickstart.md).
 
 ## Options
 

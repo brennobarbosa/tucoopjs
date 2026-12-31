@@ -1,32 +1,35 @@
 # Quickstart
 
-The package is not on npm yet. There are two ways to use it.
-
 ## In a page, without installing anything
 
-The script of this site looks for the elements with `data-drawing` and makes the drawings:
+The script below looks for the elements with `data-drawing` and makes the drawings:
 
 ```html
-<script type="module" src="https://brennobarbosa.github.io/tucoopjs/javascripts/page.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/tucoopjs@0.1/dist/browser/page.js"></script>
 
 <div data-drawing="core" data-game='{ "v": { "AB": 60, "AC": 40, "BC": 20, "ABC": 100 } }'></div>
 ```
 
-## From the source code
+## With npm
 
 ```bash
-git clone https://github.com/brennobarbosa/tucoopjs
-cd tucoopjs
-npm install
-npm run build
+npm install tucoopjs
 ```
 
-The file `dist/browser/drawings.js` has every function in a single module, without dependencies:
+A bundler such as Vite or webpack finds the package by its name:
+
+```js
+import { draw } from "tucoopjs";
+
+draw("#game", { v: { AB: 60, AC: 40, BC: 20, ABC: 100 } });
+```
+
+To import the functions without a build step, use the file that has all of them in a single module:
 
 ```html
 <div id="game"></div>
 <script type="module">
-  import { draw } from "./drawings.js";
+  import { draw } from "https://cdn.jsdelivr.net/npm/tucoopjs@0.1/dist/browser/drawings.js";
 
   draw("#game", { v: { AB: 60, AC: 40, BC: 20, ABC: 100 } });
 </script>

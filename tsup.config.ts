@@ -16,7 +16,6 @@ export default defineConfig([
     ...shared,
     entry: { drawings: "src/index.ts", page: "src/page.ts" },
     outDir: "dist/browser",
-    sourcemap: true,
     clean: true,
   },
   // The documentation. Other sites can load `page.js` from it.

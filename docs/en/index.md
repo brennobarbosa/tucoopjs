@@ -11,7 +11,5 @@ The [demo](demo.md) explains each drawing with a story: a negotiation between tw
 ## Where to go next
 
 - [Interactive drawings](guides/interactive.md): how to use them in your page, with or without a build step.
-- [Quickstart](guides/quickstart.md): the first drawing, in a page or from the source code.
+- [Quickstart](guides/quickstart.md): the first drawing, in a page or with npm.
 - [Games from Python](guides/python.md): drawings of games analyzed with [tucoopy](https://brennobarbosa.github.io/tucoopy/), which also has the theory behind the drawings.
-
-The package is not on npm yet.

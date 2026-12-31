@@ -5,6 +5,10 @@ Interactive drawings of cooperative games, for the browser. No dependencies.
 [Demo](https://brennobarbosa.github.io/tucoopjs/demo/) · [Documentation](https://brennobarbosa.github.io/tucoopjs/) ·
 [Em português](https://brennobarbosa.github.io/tucoopjs/pt/)
 
+```bash
+npm install tucoopjs
+```
+
 ```js
 import { draw, drawIncomplete, drawNegotiation, drawNucleolus, drawShapley } from "tucoopjs";
 
@@ -35,11 +39,10 @@ drawIncomplete("#unknown", { v: { AB: 60, AC: null, BC: null, ABC: 100 } }); // 
 They all accept `lang` ("en" or "pt"), `theme` ("auto", "light" or "dark"), `controls` and `onChange`, and return an object
 with `setGame`, `toSVG` and `destroy`. They can be used with a mouse, a finger or the keyboard.
 
-The package is not on npm yet. To use it now, build it from this repository. Pages without a build
-step can load it from the documentation:
+Pages without a build step can load it from a CDN:
 
 ```html
-<script type="module" src="https://brennobarbosa.github.io/tucoopjs/javascripts/page.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/tucoopjs@0.1/dist/browser/page.js"></script>
 <div data-drawing="core" data-game='{ "v": { "AB": 60, "AC": 40, "BC": 20, "ABC": 100 } }'></div>
 ```
 
@@ -67,6 +70,10 @@ mkdocs serve                                 # http://localhost:8000/tucoopjs/, 
 ```
 
 The results are tested against tucoopy, the nucleolus in 120 games.
+
+To release a version, change it in `package.json` (`npm version --no-git-tag-version <version>`), merge, and push the tag
+`v<version>`. The `publish` workflow tests the package and stages it on npm, where a maintainer approves it with
+two-factor authentication.
 
 ## License
 

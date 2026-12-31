@@ -11,7 +11,5 @@ A [demo](demo.md) explica cada desenho com uma história: uma negociação entre
 ## Por onde continuar
 
 - [Desenhos interativos](guides/interactive.md): como usá-los na sua página, com ou sem etapa de build.
-- [Começando](guides/quickstart.md): o primeiro desenho, em uma página ou a partir do código-fonte.
+- [Começando](guides/quickstart.md): o primeiro desenho, em uma página ou com o npm.
 - [Jogos do Python](guides/python.md): desenhos de jogos analisados com o [tucoopy](https://brennobarbosa.github.io/tucoopy/pt/), que também traz a teoria por trás dos desenhos.
-
-O pacote ainda não está no npm.
