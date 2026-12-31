@@ -1,5 +1,7 @@
 # tucoopjs
 
+![tucoopjs](assets/logo.svg){ width="240" }
+
 Interactive drawings of cooperative games, for the browser. Drag the point to change the split, or change what each group is worth:
 
 <div data-drawing="core" data-game='{ "v": { "Ana,Bia": 60, "Ana,Caio": 40, "Bia,Caio": 20, "Ana,Bia,Caio": 100 } }'></div>

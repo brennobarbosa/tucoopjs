@@ -11,7 +11,7 @@ import {
 import type { Assumption, IncompleteGame } from "../../src/explorer/index.js";
 import { chip, element, setActive, write } from "./dom.js";
 import { factsOf } from "./facts.js";
-import { PLAYERS, exampleGames } from "./games.js";
+import { exampleGame, exampleIds } from "./games.js";
 import type { Example } from "./games.js";
 import type { Lang } from "./texts.js";
 import { texts } from "./texts.js";
@@ -29,6 +29,9 @@ const isView = (name: string | null): name is View => name !== null && Object.ha
 const isAssumption = (name: string | null): name is Assumption => name === "superadditive" || name === "convex";
 const keysOf = <Key extends string>(object: Record<Key, unknown>) => Object.keys(object) as Key[];
 
+/** The pairs of the last player, which are the first to be hidden. */
+const lastPairs = ([a, b, c]: readonly string[]): string[] => [`${a},${c}`, `${b},${c}`];
+
 export class OwnGame {
   readonly element: HTMLElement;
   /** Whether the address of the page had a game. */
@@ -36,12 +39,12 @@ export class OwnGame {
 
   private view: View = "explore";
   /** Example on the screen, or null if its values were changed. */
-  private example: Example | null = "water";
-  private players: string[] = PLAYERS;
+  private example: Example | null = null;
+  private players: string[] = [];
   /** Values of the game. Coalitions left out are worth 0. */
-  private v: Record<string, number> = exampleGames.water;
+  private v: Record<string, number> = {};
   /** Pairs whose value is hidden in the drawing with unknown values. */
-  private hidden = ["Ana,Caio", "Bia,Caio"];
+  private hidden: string[] = [];
   /** What is assumed about the hidden pairs. */
   private assume: Assumption = "convex";
   private drawing: { destroy(): void } | null = null;
@@ -57,16 +60,20 @@ export class OwnGame {
   constructor(private readonly lang: Lang) {
     this.text = texts[lang];
     this.isFromAddress = this.readAddress();
+    if (!this.isFromAddress) this.useExample("water");
     this.element = this.createSection();
     this.show();
   }
 
   private createSection(): HTMLElement {
     const { text } = this;
-    for (const id of keysOf(exampleGames)) {
+    for (const id of exampleIds) {
       this.exampleChips.set(
         id,
-        chip(text.examples[id].name, () => this.chooseExample(id))
+        chip(text.examples[id].name, () => {
+          this.useExample(id);
+          this.show();
+        })
       );
     }
     for (const id of keysOf(views)) {
@@ -104,12 +111,14 @@ export class OwnGame {
     return { players: this.players, v: { ...this.v, ...Object.fromEntries(unknown) } };
   }
 
-  private chooseExample(example: Example): void {
+  private useExample(example: Example): void {
+    const { players } = this.text.examples[example];
     this.example = example;
-    this.players = PLAYERS;
-    this.v = exampleGames[example];
-    this.hidden = ["Ana,Caio", "Bia,Caio"];
-    this.show();
+    this.players = [...players];
+    // Groups worth 0 are left out, to keep the code to copy short.
+    const values = Object.entries(exampleGame(example, players).v);
+    this.v = Object.fromEntries(values.filter(([, value]) => value !== 0));
+    this.hidden = lastPairs(players);
   }
 
   /** Keeps the changes made in the drawing. */
@@ -130,8 +139,8 @@ export class OwnGame {
   }
 
   private isExample(example: Example): boolean {
-    const valuesOf = (v: Record<string, number>) => parseGame({ players: this.players, v }).values.join();
-    return valuesOf(this.v) === valuesOf(exampleGames[example]);
+    const original = parseGame(exampleGame(example, this.players));
+    return parseGame({ players: this.players, v: this.v }).values.join() === original.values.join();
   }
 
   // ---- page ----
@@ -190,10 +199,9 @@ export class OwnGame {
       const { players, v } = JSON.parse(game);
       const parsed = parseGame({ players, v });
       if (parsed.players.length !== 3) return false;
-      const [a, b, c] = parsed.players;
-      this.players = [a, b, c];
+      this.players = [...parsed.players];
       this.v = v;
-      this.hidden = JSON.parse(address.get("hidden") ?? JSON.stringify([`${a},${c}`, `${b},${c}`]));
+      this.hidden = JSON.parse(address.get("hidden") ?? JSON.stringify(lastPairs(parsed.players)));
       this.example = null;
       if (isView(view)) this.view = view;
       if (isAssumption(assume)) this.assume = assume;

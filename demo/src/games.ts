@@ -2,7 +2,7 @@
 
 import type { GameInput, IncompleteGameInput } from "../../src/explorer/index.js";
 
-export const PLAYERS = ["Ana", "Bia", "Caio"];
+const PLAYERS = ["Ana", "Bia", "Caio"];
 
 /** Debts of the story of the Talmud. */
 const DEBTS = [100, 200, 300];
@@ -60,13 +60,20 @@ export function houseGame(features: readonly string[]): GameInput {
   return gameFrom(features, (group) => change[group.join(",")]);
 }
 
-/** Games to start from. */
-export const exampleGames = {
-  water: { "Ana,Bia": 60, "Ana,Caio": 60, "Bia,Caio": 60, "Ana,Bia,Caio": 120 },
-  gas: { "Ana,Bia": 70, "Ana,Caio": 50, "Bia,Caio": 30, "Ana,Bia,Caio": 100 },
-  gloves: { "Ana,Bia": 1, "Ana,Caio": 1, "Ana,Bia,Caio": 1 },
-  majority: { "Ana,Bia": 1, "Ana,Caio": 1, "Bia,Caio": 1, "Ana,Bia,Caio": 1 },
-  talmud: estates[0].game.v,
-} satisfies Record<string, GameInput["v"]>;
+/** Values of the games to start from, by the positions of the players. Groups left out are worth 0. */
+const examples = {
+  water: { "0,1": 60, "0,2": 60, "1,2": 60, "0,1,2": 120 },
+  gas: { "0,1": 70, "0,2": 50, "1,2": 30, "0,1,2": 100 },
+  gloves: { "0,1": 1, "0,2": 1, "0,1,2": 1 },
+  majority: { "0,1": 1, "0,2": 1, "1,2": 1, "0,1,2": 1 },
+  talmud: { "1,2": 100, "0,1,2": 200 },
+} satisfies Record<string, Record<string, number>>;
 
-export type Example = keyof typeof exampleGames;
+export type Example = keyof typeof examples;
+export const exampleIds = Object.keys(examples) as Example[];
+
+/** One of the games to start from, with the names of its players in the language of the page. */
+export function exampleGame(example: Example, players: readonly string[]): GameInput {
+  const values: Record<string, number> = examples[example];
+  return gameFrom(players, (group) => values[group.join(",")] ?? 0);
+}

@@ -110,20 +110,31 @@ const en = {
   },
   examples: {
     water: {
+      players: ["Northam", "Easton", "Weston"],
       name: "Water pipe",
       about:
-        "Three towns need water. The main pipe costs 60, and each town can build it alone or share it. The values are what each group saves by sharing.",
+        "The towns of Northam, Easton and Weston need water. The main pipe costs 60, and each town can build it alone or share it. The values are what each group saves by sharing.",
     },
-    gas: { name: "Pipeline", about: "Three companies share a gas pipeline. Each pair could build a smaller one." },
+    gas: {
+      players: ["Alpha", "Beta", "Gamma"],
+      name: "Pipeline",
+      about: "The companies Alpha, Beta and Gamma share a gas pipeline. Each pair could build a smaller one.",
+    },
     gloves: {
+      players: ["Ana", "Bia", "Caio"],
       name: "Gloves",
       about: "Ana has a left glove, Bia and Caio have a right one each, and only pairs can be sold.",
     },
     majority: {
+      players: ["A", "B", "C"],
       name: "Majority",
-      about: "Any two players get everything, so in every split some pair gains by leaving.",
+      about: "Any two of the parties A, B and C get everything, so in every split some pair gains by leaving.",
     },
-    talmud: { name: "Talmud", about: "An estate of 200 has to pay debts of 100, 200 and 300." },
+    talmud: {
+      players: ["Ana", "Bia", "Caio"],
+      name: "Talmud",
+      about: "An estate of 200 has to pay 100 to Ana, 200 to Bia and 300 to Caio.",
+    },
   },
   use: "Use it in your page",
   useText: "This code draws the game that is on the screen.",
@@ -209,20 +220,32 @@ const pt: typeof en = {
   },
   examples: {
     water: {
+      players: ["Serra", "Vale", "Praia"],
       name: "Rede de água",
       about:
-        "Três cidades precisam de água. A tubulação principal custa 60, e cada cidade pode construir a sua ou dividir com as outras. Os valores são o que cada grupo economiza ao dividir.",
+        "As cidades de Serra, Vale e Praia precisam de água. A tubulação principal custa 60, e cada cidade pode construir a sua ou dividir com as outras. Os valores são o que cada grupo economiza ao dividir.",
     },
-    gas: { name: "Gasoduto", about: "Três empresas dividem um gasoduto. Cada dupla poderia construir um menor." },
+    gas: {
+      players: ["Alfa", "Beta", "Gama"],
+      name: "Gasoduto",
+      about: "As empresas Alfa, Beta e Gama dividem um gasoduto. Cada dupla poderia construir um menor.",
+    },
     gloves: {
+      players: ["Ana", "Bia", "Caio"],
       name: "Luvas",
       about: "Ana tem uma luva esquerda, Bia e Caio têm uma direita cada, e só dá para vender o par.",
     },
     majority: {
+      players: ["A", "B", "C"],
       name: "Maioria",
-      about: "Quaisquer dois jogadores ficam com tudo, e por isso em toda divisão alguma dupla ganha saindo.",
+      about:
+        "Quaisquer dois dos partidos A, B e C ficam com tudo, e por isso em toda divisão alguma dupla ganha saindo.",
     },
-    talmud: { name: "Talmude", about: "Um patrimônio de 200 precisa pagar dívidas de 100, 200 e 300." },
+    talmud: {
+      players: ["Ana", "Bia", "Caio"],
+      name: "Talmude",
+      about: "Um patrimônio de 200 precisa pagar 100 a Ana, 200 a Bia e 300 a Caio.",
+    },
   },
   use: "Use na sua página",
   useText: "Este código desenha o jogo que está na tela.",
