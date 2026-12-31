@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>tucoopjs demo</title>
+    <link rel="stylesheet" href="./style.css?v=dev-20260206-1" />
+  </head>
+  <body>
+    <header>
+      <div class="row">
+        <div class="title">tucoopjs demo player</div>
+        <div class="muted">Loads a precomputed JSON spec and plays frames.</div>
+      </div>
+      <div class="row">
+        <label>
+          Fonte
+          <select id="inputMode">
+            <option value="preset" selected>Python (presets)</option>
+            <option value="url">URL</option>
+            <option value="paste">Colar JSON</option>
+          </select>
+        </label>
+        <div id="presetControls" class="row">
+        <label>
+          Demo
+          <select id="demoSelect"></select>
+        </label>
+        </div>
+        <div id="urlControls" class="row hidden">
+          <label>
+            URL do spec.json
+            <input id="specUrl" type="text" size="44" placeholder="/path/to/spec.json" />
+          </label>
+          <button id="loadUrl" type="button">Carregar</button>
+        </div>
+        <div id="pasteControls" class="row hidden">
+          <label class="col">
+            JSON do spec (cole aqui)
+            <textarea id="specJson" rows="6" cols="60" spellcheck="false"></textarea>
+          </label>
+          <button id="loadJson" type="button">Carregar</button>
+        </div>
+        <label>
+          Series
+          <select id="seriesSelect"></select>
+        </label>
+        <label class="row">
+          <input type="checkbox" id="showBlockingRegion" checked />
+          Blocking region
+        </label>
+        <button id="playPause" type="button">Pause</button>
+      </div>
+    </header>
+
+    <main id="app">
+      <aside id="sidebar">
+        <div class="panel">
+          <div class="panel-title">Game</div>
+          <div class="muted">Build a TU game and load it into the demo.</div>
+
+          <div class="row">
+            <label>
+              n_players
+              <select id="builderN">
+                <option value="2">2</option>
+                <option value="3" selected>3</option>
+                <option value="4">4</option>
+              </select>
+            </label>
+            <button id="builderFromCurrent" type="button" title="Populate from the currently loaded spec">From current</button>
+          </div>
+
+          <div class="col">
+            <div class="muted small">Player labels</div>
+            <div id="builderLabels" class="label-grid"></div>
+          </div>
+
+          <div class="col">
+            <div class="muted small">Characteristic function v(S)</div>
+            <div class="muted small">Missing coalitions default to 0.0.</div>
+            <div class="table-wrap">
+              <table id="builderCFTable" class="cf-table"></table>
+            </div>
+          </div>
+
+          <div class="row">
+            <button id="builderApply" type="button">Load game</button>
+            <button id="builderCopyJson" type="button" class="secondary">Copy JSON</button>
+            <button id="builderReset" type="button" class="secondary">Reset</button>
+          </div>
+
+          <div id="builderStatus" class="muted small"></div>
+        </div>
+      </aside>
+
+      <div id="content">
+        <div id="stage">
+          <canvas id="canvas"></canvas>
+          <div id="tooltip" class="tooltip hidden"></div>
+        </div>
+      </div>
+
+      <aside id="rightbar">
+        <div class="panel">
+          <div class="panel-title">View</div>
+          <div class="row">
+            <label class="row small">
+              <input type="checkbox" id="optShowImputation" checked />
+              Imputation
+            </label>
+            <label class="row small">
+              <input type="checkbox" id="optShowCore" checked />
+              Core
+            </label>
+          </div>
+          <div class="row">
+            <label class="row small">
+              <input type="checkbox" id="optShowSolutions" checked />
+              Solutions
+            </label>
+            <label class="row small">
+              <input type="checkbox" id="optShowSeriesPoint" checked />
+              Series point
+            </label>
+          </div>
+          <label class="row small">
+            <input type="checkbox" id="optDepthCue" checked />
+            Depth cue (n=4)
+          </label>
+          <div class="muted small">These toggles affect only drawing (not the underlying spec).</div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">Hover</div>
+          <pre id="hoverBox" class="summary hover-box"></pre>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">Legend</div>
+          <div id="legend" class="row"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">Summary</div>
+          <pre id="summary" class="summary"></pre>
+        </div>
+
+        <div class="muted" id="status"></div>
+      </aside>
+    </main>
+
+    <!--
+      Cache-bust for local dev: some local servers + browser caching can keep old ESM modules
+      around (304 responses), which makes the demo appear to "flip" back to a previous viz.
+    -->
+    <script type="module" src="./main.js?v=dev-20260206-1"></script>
+  </body>
+</html>

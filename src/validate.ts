@@ -3,7 +3,7 @@
  *
  * Optional full JSON Schema validation for AnimationSpec.
  *
- * This module intentionally avoids hard dependencies to keep @tucoopjs/core lightweight.
+ * This module intentionally avoids hard dependencies to keep tucoopjs lightweight.
  * To enable schema validation, install `ajv` in your app.
  */
 

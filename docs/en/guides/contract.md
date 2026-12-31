@@ -10,9 +10,9 @@ The renderer consumes an `AnimationSpec` JSON document.
 - TypeScript types:
   - `src/types.ts`
 - Fast runtime validation:
-  - `@tucoopjs/core` (`parseAnimationSpec`)
+  - `tucoopjs` (`parseAnimationSpec`)
 - Full JSON Schema validation (needs `ajv`):
-  - `@tucoopjs/core/validate`
+  - `tucoopjs/validate`
 
 ## `analysis` conventions
 

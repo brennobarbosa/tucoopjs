@@ -23,7 +23,7 @@ Exemplos de IDs comuns:
 Para `n` pequeno (especialmente `n<=4`), dá para completar o que estiver faltando sem backend:
 
 ```js
-import { deriveAnalysis, parseAnimationSpec } from "@tucoopjs/core";
+import { deriveAnalysis, parseAnimationSpec } from "tucoopjs";
 
 const spec = deriveAnalysis(parseAnimationSpec(raw));
 ```

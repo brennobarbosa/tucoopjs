@@ -1,7 +1,7 @@
 {
-    "name":  "@tucoopjs/core",
+    "name":  "tucoopjs",
     "version":  "0.1.0",
-    "description":  "Cooperative game theory (TU) animation player + visualizations (contract-first)",
+    "description":  "Interactive drawings of cooperative games: core, Shapley value and the nucleolus step by step",
     "license":  "MIT",
     "type":  "module",
     "main":  "dist/index.js",

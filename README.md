@@ -1,117 +1,55 @@
-﻿# tucoopjs-js (`@tucoopjs/core`)
+# tucoopjs
 
-Pacote TypeScript/JavaScript para tocar animações pré-computadas de teoria dos jogos cooperativos (TU).
-
-Entrada: um JSON “animation spec” gerado pelo `tucoopy` (o schema fica em `schema/tucoop-animation.schema.json`).
-
-Objetivos:
-- runtime sem dependências (fácil de embutir e fazer deploy)
-- renderizar jogos TU com até 4 jogadores (n=4 via projeção)
-
-## Instalação
-
-No seu projeto:
-
-```bash
-npm install @tucoopjs/core
-```
-
-Este pacote é ESM (`"type": "module"`). Em bundlers modernos (Vite, Webpack 5+, etc.) funciona direto.
-
-## Uso (Canvas 2D)
-
-Exemplo mínimo:
+Interactive drawings of cooperative games, for the browser. No dependencies.
 
 ```js
-import { CanvasVizPlayer, parseAnimationSpec } from "@tucoopjs/core";
+import { draw, drawNucleolus } from "tucoopjs";
 
-const raw = await (await fetch("/path/to/spec.json")).json();
-const spec = parseAnimationSpec(raw); // validação em runtime (erros legíveis)
+const game = { v: { AB: 60, AC: 40, BC: 20, ABC: 100 } };
 
-const canvas = document.querySelector("canvas");
-if (!canvas) throw new Error("canvas não encontrado");
-
-const viz = new CanvasVizPlayer(canvas, spec, {
-  loop: true,
-  draw: { padding: 48 },
-  enableCameraDrag: true, // útil apenas para n=4
-  onHover: (info) => {
-    // Inclui a “coalizão bloqueadora” (baseada no excesso máximo).
-    console.log(info);
-  },
-});
-
-viz.play();
+draw("#explore", game); // drag the split and see who would rather leave
+drawNucleolus("#nucleolus", game); // how the nucleolus is found, round by round
 ```
 
-## Gerando o JSON (Python -> JS)
+`v` has the value of each group; groups left out are worth 0. Names with more than one letter are separated by commas:
+`{ "Ana,Bia": 60 }`. These drawings are for games with 3 players.
 
-O `tucoopy` já tem exemplos que geram o spec:
-- `tucoopy repo: examples/05_animation_spec_to_file.py`
+- `draw` shows the core, the Shapley value and the equal surplus split. Changing a value updates the drawing, and
+  the text says which group is dissatisfied and why.
+- `drawNucleolus` lowers the largest dissatisfaction allowed until a single split is left, with bars for what is still
+  possible for each group. The rounds are also
+  available as data, for up to 4 players, with `nucleolusSteps(parseGame(game))`.
 
-E a doc da spec:
-- `tucoopy repo: docs/{en,pt}/guides/animation_spec.md`
+Both accept `lang` ("en" or "pt"), `theme` ("auto", "light" or "dark"), `controls` and `onChange`, and return an object
+with `setGame`, `toSVG` and `destroy`. They can be used with a mouse, a finger or the keyboard.
 
-## Scripts (neste pacote)
+The package is not on npm yet. To use it now, build it from this repository.
 
-Dentro de `tucoopjs/`:
+## Results computed in Python
 
-- Build (gera `dist/`): `npm run build`
-- Testes: `npm test`
-
-## Demo (neste repo)
-
-1) Build:
-
-```bash
-cd tucoopjs
-npm run build
-```
-
-2) Sirva o diretório `demo/` com um servidor estático (abrir via `file://` normalmente quebra `fetch`):
-
-```bash
-cd demo
-python -m http.server 5173
-```
-
-3) Abra no navegador:
-- `http://localhost:5173/`
-
-## Computar no front (quando for simples)
-
-Ideia: o `spec.json` pode vir “cru” (só `game` + `series`) e o front preenche automaticamente
-algumas coisas baratas para `n<=4` (por padrão), sem chamar backend.
-
-Use `deriveAnalysis(spec)`:
+[tucoopy](https://github.com/brennobarbosa/tucoopy) computes many more solutions and sets, and writes them to a JSON file.
+`CanvasVizPlayer` draws and animates that file, for games with 2 to 4 players:
 
 ```js
-import { deriveAnalysis, parseAnimationSpec } from "@tucoopjs/core";
+import { CanvasVizPlayer, parseAnimationSpec } from "tucoopjs";
 
-const raw = await (await fetch("/path/to/spec.json")).json();
-const spec = deriveAnalysis(parseAnimationSpec(raw));
-
-// Agora `spec.analysis.solutions` pode conter shapley/banzhaf
-// e `spec.analysis.sets` pode conter imputation/core/weber, quando viável.
+const spec = parseAnimationSpec(await (await fetch("game.json")).json());
+new CanvasVizPlayer(document.querySelector("canvas"), spec).play();
 ```
 
-O comportamento padrão é “não sobrescrever”: se o Python já tiver colocado resultados em `analysis`,
-o JS só completa o que estiver faltando.
+The format is described in [docs/en](docs/en/index.md) and, in Portuguese, in [docs/pt](docs/pt/index.md).
 
-Para exibir o que veio em `analysis` (tabelas/listas no UI), use:
+## Development
 
-```js
-import { summarizeAnalysis, formatAnalysisSummary } from "@tucoopjs/core";
-
-const summary = summarizeAnalysis(spec, { maxPlayersForExcess: 4 });
-console.log(formatAnalysisSummary(summary));
+```bash
+npm install
+npm test
+npm run build                                # also copies the build to demo/
+python -m http.server 5180 -d demo           # http://localhost:5180
 ```
 
-### Quando chamar Python (sem backend no browser)
+The nucleolus is tested against tucoopy in 120 games.
 
-Para coisas que dependem de otimização/LP (ex.: least-core, nucleolus, balancedness, bargaining set)
-ou algoritmos mais pesados/instáveis numericamente, a recomendação é:
+## License
 
-- rodar no Python offline (ou em um backend quando necessário),
-- gravar os resultados em `analysis` (vértices/pontos/índices/tabelas),
-- e o `@tucoopjs/core` fica responsável por **desenhar** (n<=4) e **apresentar** os dados.
+MIT
