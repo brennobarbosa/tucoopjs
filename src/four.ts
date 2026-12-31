@@ -3,7 +3,7 @@
 import type { Animation } from "./animation.js";
 import { animate, prefersStillness } from "./animation.js";
 import { button, html, svg } from "./dom.js";
-import type { Game, GameInput } from "./game.js";
+import type { Game, GameSource } from "./game.js";
 import { received, withValue } from "./game.js";
 import { DraggablePoint } from "./handle.js";
 import { Labels } from "./labels.js";
@@ -58,7 +58,7 @@ export type FourDrawing = {
   /** Name of the player at the top of the solid, whose amount is fixed. */
   readonly fixed: string;
   /** Shows another game. */
-  setGame(game: GameInput): void;
+  setGame(game: GameSource): void;
   /** Moves the point. The amounts must add up to what the whole group is worth. */
   setAllocation(x: number[]): void;
   /** Turns the solid to bring another player to the top. */
@@ -82,7 +82,7 @@ export type FourDrawing = {
  * @example
  * drawFour("#game", { v: { AB: 60, AC: 40, ABC: 100, ABD: 90, ABCD: 140 } }, { fixed: "D" });
  */
-export function drawFour(target: HTMLElement | string, input: GameInput, options: FourOptions = {}): FourDrawing {
+export function drawFour(target: HTMLElement | string, input: GameSource, options: FourOptions = {}): FourDrawing {
   return new FourPlayers(target, parseDrawable(input, 4), options);
 }
 
@@ -152,7 +152,7 @@ class FourPlayers implements FourDrawing {
     return this.current.players[this.cut.top];
   }
 
-  setGame(input: GameInput): void {
+  setGame(input: GameSource): void {
     this.initial = parseDrawable(input, 4);
     this.restart();
   }

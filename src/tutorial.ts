@@ -1,7 +1,7 @@
 /** What the step-by-step drawings have in common. */
 
 import { html, svg } from "./dom.js";
-import type { Game, GameInput } from "./game.js";
+import type { Game, GameSource } from "./game.js";
 import { withValue } from "./game.js";
 import type { CommonOptions } from "./panel.js";
 import { createPanel, exportSVG, parseDrawable, valueFields } from "./panel.js";
@@ -11,7 +11,7 @@ import { Timeline } from "./timeline.js";
 export type TutorialDrawing = {
   readonly game: Game;
   /** Shows another game. */
-  setGame(game: GameInput): void;
+  setGame(game: GameSource): void;
   /** Goes to the end of a step: 0 is the start. */
   goTo(position: number): void;
   /** The current drawing as a standalone SVG file. */
@@ -55,7 +55,7 @@ export abstract class Tutorial implements TutorialDrawing {
     return this.current;
   }
 
-  setGame(input: GameInput): void {
+  setGame(input: GameSource): void {
     this.changeGame(parseDrawable(input));
     this.buildFields();
   }

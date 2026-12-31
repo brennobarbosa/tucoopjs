@@ -6,9 +6,6 @@ site/
 docs/en/api/
 docs/pt/api/
 
-demo/dist/
-demo/specs/
-
 *.log
 .DS_Store
 Thumbs.db

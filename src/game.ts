@@ -4,6 +4,10 @@
  * Coalitions are bitmasks internally: player `i` is bit `i`.
  */
 
+import type { GameFile } from "./game-file.js";
+import { isGameFile, readGameFile } from "./game-file.js";
+
+/** A game written by hand. */
 export type GameInput = {
   /** Player names, in order. If omitted, they are taken from the keys of `v`. */
   players?: string[];
@@ -14,14 +18,18 @@ export type GameInput = {
   v: Record<string, number>;
 };
 
+/** What the drawings accept: a game written by hand, or a JSON file of tucoopy after `JSON.parse`. */
+export type GameSource = GameInput | GameFile;
+
 export type Game = {
   readonly players: readonly string[];
   /** Value of every coalition, indexed by bitmask. The last one is the grand coalition. */
   readonly values: readonly number[];
 };
 
-/** Reads a game written by hand. Throws an error that explains the problem if it is not valid. */
-export function parseGame(input: GameInput): Game {
+/** Reads a game. Throws an error that explains the problem if it is not valid. */
+export function parseGame(input: GameSource): Game {
+  if (typeof input === "object" && input !== null && isGameFile(input)) return readGameFile(input);
   if (typeof input !== "object" || input === null || typeof input.v !== "object" || input.v === null) {
     throw new Error("Invalid game: expected an object like { v: { A: 1, AB: 3 } }");
   }

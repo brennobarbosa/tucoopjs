@@ -4,7 +4,7 @@
  * See `mountDrawings` for the attributes.
  */
 
-import { mountDrawings } from "./explorer/mount.js";
+import { mountDrawings } from "./mount.js";
 
 declare global {
   /** Stream of pages of Material for MkDocs, which changes the content without loading a new page. */

@@ -1,64 +1,38 @@
 # Quickstart
 
-## Install
+The package is not on npm yet. There are two ways to use it.
 
-```bash
-npm i tucoopjs
-```
+## In a page, without installing anything
 
-This package is ESM (`"type": "module"`).
-
-## Parse + play
-
-```js
-import { CanvasVizPlayer, parseAnimationSpec } from "tucoopjs";
-
-const raw = await fetch("/spec.json").then((r) => r.json());
-const spec = parseAnimationSpec(raw);
-
-const canvas = document.querySelector("canvas");
-const viz = new CanvasVizPlayer(canvas, spec, {
-  loop: true,
-  enableCameraDrag: true, // useful mainly for n=4
-});
-viz.play();
-```
-
-## Script tag build (global)
-
-If you need a single-file browser build (no ESM imports), build the IIFE global bundle:
-
-```bash
-npm run build:browser
-```
-
-Then load `dist/umd/index.global.js` and use `window.TUCoopCore`:
+The script of this site looks for the elements with `data-drawing` and makes the drawings:
 
 ```html
-<script src="/path/to/index.global.js"></script>
-<script>
-  const { CanvasVizPlayer, parseAnimationSpec } = window.TUCoopCore;
-  // ...
-<\/script>
+<script type="module" src="https://brennobarbosa.github.io/tucoopjs/javascripts/page.js"></script>
+
+<div data-drawing="core" data-game='{ "v": { "AB": 60, "AC": 40, "BC": 20, "ABC": 100 } }'></div>
 ```
 
-## Optional: full JSON Schema validation (Node-only)
-
-If you want full JSON Schema validation, install Ajv in your app:
+## From the source code
 
 ```bash
-npm i ajv
+git clone https://github.com/brennobarbosa/tucoopjs
+cd tucoopjs
+npm install
+npm run build
 ```
 
-Then:
+The file `dist/browser/drawings.js` has every function in a single module, without dependencies:
 
-```js
-import { assertAnimationSpecSchema } from "tucoopjs/validate";
+```html
+<div id="game"></div>
+<script type="module">
+  import { draw } from "./drawings.js";
 
-const raw = JSON.parse(fs.readFileSync("spec.json", "utf8"));
-const spec = await assertAnimationSpecSchema(raw);
+  draw("#game", { v: { AB: 60, AC: 40, BC: 20, ABC: 100 } });
+</script>
 ```
 
-Notes:
-- `tucoopjs/validate` is **Node-only** (it reads schema files from disk).
-- In the browser, prefer `parseAnimationSpec(raw)` (fast, dependency-free), or validate with Ajv using the shipped schemas.
+## Where to go next
+
+- [Interactive drawings](interactive.md) presents each function and the options.
+- [Games from Python](python.md) shows how to draw a game analyzed with tucoopy.

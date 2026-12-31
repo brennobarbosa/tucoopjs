@@ -6,7 +6,7 @@ Interactive drawings of cooperative games, for the browser. No dependencies.
 [Em português](https://brennobarbosa.github.io/tucoopjs/pt/)
 
 ```js
-import { draw, drawIncomplete, drawNucleolus, drawShapley } from "tucoopjs";
+import { draw, drawIncomplete, drawNegotiation, drawNucleolus, drawShapley } from "tucoopjs";
 
 const game = { v: { AB: 60, AC: 40, BC: 20, ABC: 100 } };
 
@@ -46,16 +46,14 @@ step can load it from the documentation:
 ## Results computed in Python
 
 [tucoopy](https://github.com/brennobarbosa/tucoopy) computes many more solutions and sets, and writes them to a JSON file.
-`CanvasVizPlayer` draws and animates that file, for games with 2 to 4 players:
+The drawing functions accept that file in place of the game:
 
 ```js
-import { CanvasVizPlayer, parseAnimationSpec } from "tucoopjs";
-
-const spec = parseAnimationSpec(await (await fetch("game.json")).json());
-new CanvasVizPlayer(document.querySelector("canvas"), spec).play();
+const file = await (await fetch("game.json")).json();
+draw("#game", file);
 ```
 
-The format is described in [docs/en](docs/en/index.md) and, in Portuguese, in [docs/pt](docs/pt/index.md).
+See [Games from Python](https://brennobarbosa.github.io/tucoopjs/guides/python/).
 
 ## Development
 
@@ -68,7 +66,7 @@ npm run build:browser                        # the scripts of the documentation
 mkdocs serve                                 # http://localhost:8000/tucoopjs/, with the demo
 ```
 
-The nucleolus is tested against tucoopy in 120 games.
+The results are tested against tucoopy, the nucleolus in 120 games.
 
 ## License
 

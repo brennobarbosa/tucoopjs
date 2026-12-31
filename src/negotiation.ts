@@ -1,7 +1,7 @@
 /** Agreements between two players: `drawNegotiation(element, { v: { A: 40, B: 20, AB: 100 } })`. */
 
 import { button, html, svg } from "./dom.js";
-import type { Game, GameInput } from "./game.js";
+import type { Game, GameSource } from "./game.js";
 import { parseGame, withValue } from "./game.js";
 import { DraggablePoint } from "./handle.js";
 import type { CommonOptions, Format } from "./panel.js";
@@ -28,7 +28,7 @@ export type NegotiationDrawing = {
   readonly game: Game;
   /** What each player receives in the split on the screen. */
   readonly allocation: number[];
-  setGame(game: GameInput): void;
+  setGame(game: GameSource): void;
   /** Moves the point. The amounts must add up to the value of the agreement. */
   setAllocation(allocation: number[]): void;
   /** The drawing as an SVG file. */
@@ -50,13 +50,13 @@ export type NegotiationDrawing = {
  */
 export function drawNegotiation(
   target: HTMLElement | string,
-  input: GameInput,
+  input: GameSource,
   options: NegotiationOptions = {}
 ): NegotiationDrawing {
   return new Negotiation(target, parseNegotiation(input), options);
 }
 
-function parseNegotiation(input: GameInput): Game {
+function parseNegotiation(input: GameSource): Game {
   const game = parseGame(input);
   if (game.players.length !== 2) throw new Error(`drawNegotiation: expected 2 players (got ${game.players.length})`);
   return game;
@@ -110,7 +110,7 @@ class Negotiation implements NegotiationDrawing {
     return [...this.split];
   }
 
-  setGame(input: GameInput): void {
+  setGame(input: GameSource): void {
     this.initial = parseNegotiation(input);
     this.restart();
   }

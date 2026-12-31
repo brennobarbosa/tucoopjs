@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { nucleolusSteps } from "../dist/explorer/nucleolus.js";
-import { closestWeights, toPoint, toSplit } from "../dist/explorer/simplex.js";
-import { parseGame, members, received } from "../dist/explorer/game.js";
-import { limits, parseIncompleteGame, withKnowledge } from "../dist/explorer/incomplete.js";
+import { nucleolusSteps } from "../dist/nucleolus.js";
+import { closestWeights, toPoint, toSplit } from "../dist/simplex.js";
+import { parseGame, members, received } from "../dist/game.js";
+import { limits, parseIncompleteGame, withKnowledge } from "../dist/incomplete.js";
 import {
   arrivals,
   clip,
@@ -14,7 +14,7 @@ import {
   imputationVertices,
   isUnhappy,
   shapley,
-} from "../dist/explorer/solutions.js";
+} from "../dist/solutions.js";
 
 const gas = parseGame({ v: { AB: 70, AC: 50, BC: 30, ABC: 100 } });
 const close = (a, b) => a.forEach((ai, i) => assert.ok(Math.abs(ai - b[i]) < 1e-9, `${a} != ${b}`));

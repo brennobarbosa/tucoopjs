@@ -51,13 +51,8 @@ nav:
   - Guias:
       - Começando: guides/quickstart.md
       - Desenhos interativos: guides/interactive.md
-      - Player: guides/player.md
-      - Especificação de animação: guides/animation_spec.md
-      - Contrato de analysis: guides/analysis_contract.md
-      - Contrato JSON: guides/contract.md
+      - Jogos do Python: guides/python.md
       - API (inglês): ../api/index.html
-  - Projeto:
-      - JS vs Python: project/js_vs_python.md
 
 markdown_extensions:
   - admonition

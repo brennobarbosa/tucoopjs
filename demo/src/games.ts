@@ -1,6 +1,6 @@
 /** Games of the demo page. */
 
-import type { GameInput, IncompleteGameInput } from "../../src/explorer/index.js";
+import type { GameInput, IncompleteGameInput } from "../../src/index.js";
 
 const PLAYERS = ["Ana", "Bia", "Caio"];
 
