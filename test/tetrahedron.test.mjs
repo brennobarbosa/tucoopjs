@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseGame, received } from "../dist/explorer/game.js";
-import { CORNERS } from "../dist/explorer/simplex.js";
-import { complaints, corePolygon, isUnhappy, shapley } from "../dist/explorer/solutions.js";
-import { coreFaces, cutAt, cutOf, facing, project, spin, turnTo, uprightPose } from "../dist/explorer/tetrahedron.js";
+import { parseGame, received } from "../dist/game.js";
+import { CORNERS } from "../dist/simplex.js";
+import { complaints, corePolygon, isUnhappy, shapley } from "../dist/solutions.js";
+import { coreFaces, cutAt, cutOf, facing, project, spin, turnTo, uprightPose } from "../dist/tetrahedron.js";
 
 const partners = parseGame({
   v: { AB: 60, AC: 40, BC: 20, AD: 30, BD: 20, CD: 10, ABC: 100, ABD: 90, ACD: 70, BCD: 50, ABCD: 140 },

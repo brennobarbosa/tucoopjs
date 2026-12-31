@@ -11,53 +11,38 @@
             "types": "./dist/index.d.ts",
             "default": "./dist/index.js"
         },
-        "./drawings": {
-            "types": "./dist/explorer/index.d.ts",
-            "default": "./dist/explorer/index.js"
-        },
-        "./validate": {
-            "types": "./dist/validate.d.ts",
-            "default": "./dist/validate.js"
-        },
-        "./schema/*": "./schema/*"
+        "./page": "./dist/browser/page.js"
     },
-    "sideEffects": false,
+    "sideEffects": [
+        "./dist/page.js",
+        "./dist/browser/page.js"
+    ],
     "files": [
-        "dist",
-        "schema"
+        "dist"
     ],
     "publishConfig": {
         "access": "public"
     },
     "scripts": {
+        "clean": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\"",
         "build:lib": "tsc -p tsconfig.json",
-        "build": "npm run build:lib && npm run build:browser && node scripts/copy-demo-dist.mjs && node scripts/copy-demo-specs.mjs",
         "build:browser": "tsup",
-        "test": "npm run build:lib && node --test",
-        "prepack": "npm run build:lib",
+        "build": "npm run clean && npm run build:lib && npm run build:browser",
+        "test": "npm run build:lib && node --test test/*.test.mjs",
+        "prepack": "npm run build",
         "sync:format": "node scripts/sync-format.mjs",
         "docs:api": "typedoc",
         "docs:site": "mkdocs build -f mkdocs.yml",
         "docs:site:pt": "mkdocs build -f mkdocs.pt.yml",
         "docs:all": "npm run docs:api && npm run docs:site && npm run docs:site:pt",
-        "docs": "npm run docs:api",
         "typecheck": "tsc -p demo/tsconfig.json",
-        "format": "prettier --write src/explorer src/page.ts demo/src test/explorer.test.mjs test/tetrahedron.test.mjs",
-        "format:check": "prettier --check src/explorer src/page.ts demo/src test/explorer.test.mjs test/tetrahedron.test.mjs"
+        "format": "prettier --write src demo/src test/*.mjs tsup.config.ts",
+        "format:check": "prettier --check src demo/src test/*.mjs tsup.config.ts"
     },
     "devDependencies": {
-        "ajv": "^8.17.0",
         "prettier": "^3.10.3",
         "tsup": "^8.5.1",
         "typedoc": "^0.25.13",
         "typescript": "^5.4.0"
-    },
-    "peerDependencies": {
-        "ajv": "^8.0.0"
-    },
-    "peerDependenciesMeta": {
-        "ajv": {
-            "optional": true
-        }
     }
 }

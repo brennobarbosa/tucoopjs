@@ -1,4 +1,4 @@
-// Copies the JSON format (schemas and example specs) from the tucoopy repository, where it is defined.
+// Copies the example files of the JSON format from the tucoopy repository, where it is defined. The tests read them.
 //
 //   node scripts/sync-format.mjs [path to tucoopy]           update the copies
 //   node scripts/sync-format.mjs --check [path to tucoopy]   fail if they are out of date
@@ -12,7 +12,6 @@ const check = args.includes("--check");
 const tucoopy = path.resolve(args.find((a) => a !== "--check") ?? path.join(root, "..", "tucoopy"));
 
 const folders = [
-  [path.join(tucoopy, "src", "tucoopy", "io", "schemas"), path.join(root, "schema")],
   [path.join(tucoopy, "tests", "specs"), path.join(root, "test", "specs")],
 ];
 const jsonFiles = async (dir) => (await readdir(dir).catch(() => [])).filter((f) => f.endsWith(".json")).sort();
@@ -34,7 +33,7 @@ for (const [from, to] of folders) {
   }
 }
 
-if (outdated.length === 0) console.log("The JSON format is up to date.");
+if (outdated.length === 0) console.log("The example files are up to date.");
 else {
   console.log(`${check ? "Out of date" : "Updated"}:\n${outdated.map((f) => `- ${f}`).join("\n")}`);
   if (check) {

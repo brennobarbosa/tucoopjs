@@ -1,7 +1,7 @@
 /** The nucleolus step by step: `drawNucleolus(element, { v: { A: 1, AB: 3, ABC: 6 } })`. */
 
 import { html, svg } from "./dom.js";
-import type { Game, GameInput } from "./game.js";
+import type { Game, GameSource } from "./game.js";
 import { bySize, coalitions, members, received } from "./game.js";
 import { Labels } from "./labels.js";
 import type { NucleolusSteps, Round } from "./nucleolus.js";
@@ -35,7 +35,7 @@ export type NucleolusDrawing = TutorialDrawing & {
  */
 export function drawNucleolus(
   target: HTMLElement | string,
-  input: GameInput,
+  input: GameSource,
   options: NucleolusOptions = {}
 ): NucleolusDrawing {
   return new NucleolusTutorial(target, parseDrawable(input), options);

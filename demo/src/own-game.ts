@@ -1,14 +1,7 @@
 /** The part of the demo page in which people build a game, and take its code or a link to it. */
 
-import {
-  draw,
-  drawIncomplete,
-  drawNucleolus,
-  drawShapley,
-  parseGame,
-  parseIncompleteGame,
-} from "../../src/explorer/index.js";
-import type { Assumption, IncompleteGame } from "../../src/explorer/index.js";
+import { draw, drawIncomplete, drawNucleolus, drawShapley, parseGame, parseIncompleteGame } from "../../src/index.js";
+import type { Assumption, IncompleteGame } from "../../src/index.js";
 import { chip, element, setActive, write } from "./dom.js";
 import { factsOf } from "./facts.js";
 import { exampleGame, exampleIds } from "./games.js";

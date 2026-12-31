@@ -3,7 +3,7 @@
 import type { Animation } from "./animation.js";
 import { animate, prefersStillness } from "./animation.js";
 import { button, html, svg } from "./dom.js";
-import type { Game, GameInput } from "./game.js";
+import type { Game, GameSource } from "./game.js";
 import { interpolate, received, withValue } from "./game.js";
 import { DraggablePoint } from "./handle.js";
 import { Labels } from "./labels.js";
@@ -49,7 +49,7 @@ export type Drawing = {
   readonly game: Game;
   readonly allocation: number[];
   /** Shows another game. */
-  setGame(game: GameInput): void;
+  setGame(game: GameSource): void;
   /** Moves the point. The amounts must add up to what the whole group is worth. */
   setAllocation(x: number[]): void;
   /** The current drawing as a standalone SVG file. */
@@ -72,7 +72,7 @@ export type Drawing = {
  * const drawing = draw("#game", { v: { AB: 60, AC: 40, BC: 20, ABC: 100 } });
  * drawing.setAllocation([50, 30, 20]);
  */
-export function draw(target: HTMLElement | string, input: GameInput, options: DrawOptions = {}): Drawing {
+export function draw(target: HTMLElement | string, input: GameSource, options: DrawOptions = {}): Drawing {
   return new Explorer(target, parseDrawable(input), options);
 }
 
@@ -116,7 +116,7 @@ class Explorer implements Drawing {
     return [...this.split];
   }
 
-  setGame(input: GameInput): void {
+  setGame(input: GameSource): void {
     const game = parseDrawable(input);
     const samePlayers = game.players.every((player, i) => player === this.target.players[i]);
     this.initial = game;

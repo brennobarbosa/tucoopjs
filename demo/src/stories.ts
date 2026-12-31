@@ -8,8 +8,8 @@ import {
   drawNucleolus,
   drawShapley,
   parseGame,
-} from "../../src/explorer/index.js";
-import type { Assumption, FourDrawing, GameInput, IncompleteGame } from "../../src/explorer/index.js";
+} from "../../src/index.js";
+import type { Assumption, FourDrawing, GameInput, IncompleteGame } from "../../src/index.js";
 import { chip, element, setActive, write } from "./dom.js";
 import { cutFactsOf, factsOf, negotiationFactsOf } from "./facts.js";
 import { company, companyWithUnknowns, estates, houseGame, largerCompany, partnership, votes } from "./games.js";

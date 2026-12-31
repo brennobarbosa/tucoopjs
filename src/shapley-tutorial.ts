@@ -1,7 +1,7 @@
 /** The Shapley value step by step: `drawShapley(element, { v: { A: 1, AB: 3, ABC: 6 } })`. */
 
 import { html, svg } from "./dom.js";
-import type { Game, GameInput } from "./game.js";
+import type { Game, GameSource } from "./game.js";
 import { Labels } from "./labels.js";
 import type { CommonOptions, Format } from "./panel.js";
 import { describeSplit, drawTriangle, namesOf, numberFormat, parseDrawable } from "./panel.js";
@@ -27,7 +27,7 @@ export type ShapleyOptions = CommonOptions & {
  */
 export function drawShapley(
   target: HTMLElement | string,
-  input: GameInput,
+  input: GameSource,
   options: ShapleyOptions = {}
 ): TutorialDrawing {
   return new ShapleyTutorial(target, parseDrawable(input), options);

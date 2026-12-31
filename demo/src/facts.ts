@@ -1,7 +1,7 @@
 /** What the texts of the demo page say about a game: names, amounts and whether there is a stable split. */
 
-import { nucleolusSteps } from "../../src/explorer/index.js";
-import type { FourDrawing, Game, IncompleteGame } from "../../src/explorer/index.js";
+import { nucleolusSteps } from "../../src/index.js";
+import type { FourDrawing, Game, IncompleteGame } from "../../src/index.js";
 import type { Lang } from "./texts.js";
 
 /** Pairs of players, each with the player who is left out. */

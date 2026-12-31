@@ -1,7 +1,7 @@
 /** Page around the drawing: layout, fields with the values and bars of dissatisfaction. */
 
 import { html, svg } from "./dom.js";
-import type { Game, GameInput } from "./game.js";
+import type { Game, GameSource } from "./game.js";
 import { bySize, coalitions, members, parseGame, received } from "./game.js";
 import type { Complaint } from "./solutions.js";
 import { isUnhappy } from "./solutions.js";
@@ -57,7 +57,7 @@ export function createPanel(target: HTMLElement | string, options: CommonOptions
 }
 
 /** Reads a game and requires the number of players that the drawing is for. */
-export function parseDrawable(input: GameInput, players = 3): Game {
+export function parseDrawable(input: GameSource, players = 3): Game {
   const game = parseGame(input);
   if (game.players.length !== players) {
     throw new Error(`This drawing is for games with ${players} players (got ${game.players.length})`);

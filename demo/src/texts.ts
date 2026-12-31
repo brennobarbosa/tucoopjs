@@ -4,7 +4,7 @@
  * The texts that mention the values of a game are functions of its facts, to follow the drawing.
  */
 
-import type { Assumption } from "../../src/explorer/index.js";
+import type { Assumption } from "../../src/index.js";
 import type { CutFacts, Facts, NegotiationFacts } from "./facts.js";
 
 /** Chooses what to say about the power of three parties: one decides alone, all are equal, or two are equal. */
