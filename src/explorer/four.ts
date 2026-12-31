@@ -32,7 +32,7 @@ import {
   besideCorner,
   coreFaces,
   cutAt,
-  cutBy,
+  cutOf,
   facing,
   project,
   remainingGame,
@@ -117,7 +117,7 @@ class FourPlayers implements FourDrawing {
   private faces: Face[];
   private cut: Cut;
   private pose: Pose;
-  /** The turn in progress, and the cut that is going away. */
+  /** The turn in progress, and the cut before it. */
   private turn: { animation: Animation; previous: Cut; progress: number } | null = null;
 
   constructor(
@@ -129,8 +129,8 @@ class FourPlayers implements FourDrawing {
     this.split = options.allocation ? checkedSplit(current, options.allocation) : shapley(current);
     this.initial = current;
     this.faces = coreFaces(current);
-    this.cut = { top, others: [0, 1, 2, 3].filter((player) => player !== top) };
-    this.pose = uprightPose(top);
+    this.cut = cutOf(top);
+    this.pose = uprightPose(this.cut);
     this.panel = createPanel(element, options);
     this.solid = this.panel.drawing;
     this.handle = new DraggablePoint(this.flat, this.panel.text.yours, (position) => this.dragTo(position));
@@ -328,7 +328,7 @@ class FourPlayers implements FourDrawing {
 
   /** During a turn, one cut fades out while the other appears. */
   private visibleCuts(): { cut: Cut; opacity: number }[] {
-    if (!this.turn) return [{ cut: this.cut, opacity: 1 }];
+    if (!this.turn || this.turn.previous === this.cut) return [{ cut: this.cut, opacity: 1 }];
     const { previous, progress } = this.turn;
     return [
       { cut: previous, opacity: 1 - progress },
@@ -341,7 +341,7 @@ class FourPlayers implements FourDrawing {
     const { text } = this.panel;
     // There is a single triangle, so in a turn it disappears with one cut and comes back with the other.
     const cut = turn && turn.progress < 0.5 ? turn.previous : this.cut;
-    this.flat.style.opacity = turn ? String(Math.abs(2 * turn.progress - 1)) : "";
+    this.flat.style.opacity = turn && turn.previous !== this.cut ? String(Math.abs(2 * turn.progress - 1)) : "";
 
     const amount = this.split[cut.top];
     const remaining = remainingGame(game, cut, amount);
@@ -437,12 +437,12 @@ class FourPlayers implements FourDrawing {
     this.move(withFixed(cut, amount, fromWeights(remainingGame(game, cut, amount), weights)));
   }
 
+  /** Turns the solid to its position at rest, with a player at the top. It also undoes the turns made by hand. */
   private bringToTop(player: number): void {
-    if (player === this.cut.top) return;
     this.turn?.animation.cancel();
     const previous = this.cut;
-    const poseAt = turnTo(this.pose, player);
-    this.cut = cutBy(previous, player);
+    if (player !== previous.top) this.cut = cutOf(player);
+    const poseAt = turnTo(this.pose, uprightPose(this.cut));
 
     if (prefersStillness()) {
       this.turn = null;

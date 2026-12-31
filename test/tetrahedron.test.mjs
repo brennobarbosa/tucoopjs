@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parseGame, received } from "../dist/explorer/game.js";
+import { CORNERS } from "../dist/explorer/simplex.js";
 import { complaints, corePolygon, isUnhappy, shapley } from "../dist/explorer/solutions.js";
-import { coreFaces, cutAt, cutBy, facing, spin, turnTo, uprightPose } from "../dist/explorer/tetrahedron.js";
+import { coreFaces, cutAt, cutOf, facing, project, spin, turnTo, uprightPose } from "../dist/explorer/tetrahedron.js";
 
 const partners = parseGame({
   v: { AB: 60, AC: 40, BC: 20, AD: 30, BD: 20, CD: 10, ABC: 100, ABD: 90, ACD: 70, BCD: 50, ABCD: 140 },
@@ -106,35 +107,50 @@ test("the cut of the core at one of its splits is the core of the reduced game o
 });
 
 test("the cut contains exactly the splits without complaints", () => {
-  const cut = { top: 3, others: [0, 1, 2] };
-  const { triangle, core } = cutAt(partners, cut, shapley(partners)[3]);
+  const { triangle, core } = cutAt(partners, cutOf(3), shapley(partners)[3]);
   assert.equal(triangle.length, 3);
   for (const corner of core) assert.ok(inCore(partners, corner));
   assert.ok(!inCore(partners, triangle[0]));
 });
 
-test("the player who leaves the top takes the place of the one who arrives", () => {
-  assert.deepEqual(cutBy({ top: 3, others: [0, 1, 2] }, 1), { top: 1, others: [0, 3, 2] });
+test("at rest, the base has the same corners at the back, left and right as the triangle", () => {
+  for (const top of ALL) {
+    const { others } = cutOf(top);
+    assert.deepEqual([top, ...others].sort(), ALL);
+    const pose = uprightPose(cutOf(top));
+    const corner = (i) =>
+      project(
+        partners,
+        pose,
+        partners.players.map((_, j) => (i === j ? 140 : 0))
+      );
+    const [back, left, right] = others.map(corner);
+    assert.ok(Math.abs(back.x - CORNERS[0].x) < 1e-9);
+    assert.ok(left.x < back.x && back.x < right.x);
+    assert.ok(corner(top).y < back.y && back.y < left.y);
+    assert.ok(Math.abs(left.y - right.y) < 1e-9);
+  }
 });
 
-test("turning keeps the shape of the solid and ends with the player at the top", () => {
+test("turning keeps the shape of the solid and ends exactly at rest", () => {
   const distance = (a, b) => Math.hypot(...a.map((x, i) => x - b[i]));
   const edge = Math.sqrt(8 / 3);
   const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
   for (const start of ALL)
     for (const end of ALL)
-      for (const angle of [0, 1, 4]) {
-        const from = spin(uprightPose(start), angle);
-        const poseAt = turnTo(from, end);
+      for (const angle of [0, 1, Math.PI, 4]) {
+        const from = spin(uprightPose(cutOf(start)), angle);
+        const to = uprightPose(cutOf(end));
+        const poseAt = turnTo(from, to);
         from.forEach((corner, i) => near(distance(corner, poseAt(0)[i]), 0));
-        for (const progress of [0, 0.3, 0.8, 1]) {
+        to.forEach((corner, i) => assert.ok(distance(corner, poseAt(1 - 1e-9)[i]) < 1e-6));
+        for (const progress of [0.3, 0.8, 1]) {
           const pose = poseAt(progress);
           for (const i of ALL) for (const j of ALL) if (i !== j) near(distance(pose[i], pose[j]), edge);
         }
-        near(poseAt(1)[end][1], 1);
       }
 });
 
-test("the base is seen from above only a little, so the face without the top is hidden", () => {
-  assert.ok(facing(uprightPose(3), 0b1000) < 0);
+test("the solid is seen from above, so the base is hidden", () => {
+  assert.ok(facing(uprightPose(cutOf(3)), 0b1000) < 0);
 });

@@ -20,27 +20,29 @@ export type Vector = readonly [x: number, y: number, z: number];
 export type Pose = readonly Vector[];
 
 /** The solid is seen slightly from above. */
-const TILT = 0.36;
+const TILT = 0.5;
 const TOWARDS_VIEWER: Vector = [0, Math.sin(TILT), Math.cos(TILT)];
 const CENTER: Point = { x: WIDTH / 2, y: HEIGHT / 2 + 2 };
 /** Distance from the center to a corner, in the units of the drawing. */
 const RADIUS = 184;
 
-/** Angle of a corner of the base in which no edge hides behind another. The other two are a third of a turn away. */
-const BASE_ANGLE = Math.PI / 2 + 0.28;
-const THIRD = (2 * Math.PI) / 3;
+/**
+ * Directions of the corners of the base, in the order of the corners of the triangle: the first one is at the
+ * back, the second at the left and the third at the right. Seen from above, the base looks like the triangle.
+ */
+const BASE_ANGLES = [-Math.PI / 2, (5 * Math.PI) / 6, Math.PI / 6];
 
 const dot = (a: Vector, b: Vector): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
-/** The solid at rest, with one player at the top. */
-export function uprightPose(top: number): Pose {
-  let next = 0;
-  return [0, 1, 2, 3].map((player): Vector => {
-    if (player === top) return [0, 1, 0];
-    const angle = BASE_ANGLE + THIRD * next++;
-    const radius = Math.sqrt(8) / 3;
-    return [radius * Math.cos(angle), -1 / 3, radius * Math.sin(angle)];
+/** The solid at rest: the fixed player at the top, and the base in the same position as the triangle of the cut. */
+export function uprightPose({ top, others }: Cut): Pose {
+  const pose: Vector[] = [];
+  const radius = Math.sqrt(8) / 3;
+  pose[top] = [0, 1, 0];
+  others.forEach((player, i) => {
+    pose[player] = [radius * Math.cos(BASE_ANGLES[i]), -1 / 3, radius * Math.sin(BASE_ANGLES[i])];
   });
+  return pose;
 }
 
 /** Turns the solid around the vertical axis. A positive angle brings the front to the left. */
@@ -50,30 +52,42 @@ export const spin = (pose: Pose, angle: number): Pose => {
 };
 
 /**
- * The movement that brings a player to the top, as a function of the progress from 0 to 1.
+ * The movement from one pose to another, as a function of the progress from 0 to 1.
  *
- * It is a rotation of the whole solid, by the shortest way, around a horizontal axis. Meanwhile the
- * solid spins a little, to end at an angle in which every edge can be seen.
+ * It is a single rotation of the whole solid, by the shortest way. The poses cannot be mirror images.
  */
-export function turnTo(pose: Pose, top: number): (progress: number) => Pose {
-  const [x, y, z] = pose[top];
-  const length = Math.hypot(x, z);
-  if (length < 1e-9) return () => pose; // already there
-  const angle = Math.acos(Math.max(-1, Math.min(1, y)));
-  // Horizontal direction of the corner. It goes up along the vertical plane that contains it.
-  const [dx, dz] = [x / length, z / length];
-  const raise = (progress: number): Pose => {
-    const [cos, sin] = [Math.cos(progress * angle), Math.sin(progress * angle)];
-    return pose.map((corner): Vector => {
-      const along = corner[0] * dx + corner[2] * dz;
-      const change = along * cos - corner[1] * sin - along;
-      return [corner[0] + change * dx, along * sin + corner[1] * cos, corner[2] + change * dz];
+export function turnTo(from: Pose, to: Pose): (progress: number) => Pose {
+  // The corners c of a regular tetrahedron satisfy sum(c c') = 4/3 I, so this matrix takes `from` to `to`.
+  const axes = [0, 1, 2];
+  const matrix = axes.map((row) =>
+    axes.map((column) => 0.75 * to.reduce((sum, corner, i) => sum + corner[row] * from[i][column], 0))
+  );
+  const cos = (matrix[0][0] + matrix[1][1] + matrix[2][2] - 1) / 2;
+  const angle = Math.acos(Math.max(-1, Math.min(1, cos)));
+  if (angle < 1e-6) return () => to;
+
+  let axis: number[] = [matrix[2][1] - matrix[1][2], matrix[0][2] - matrix[2][0], matrix[1][0] - matrix[0][1]];
+  if (Math.PI - angle < 1e-6) {
+    // In half a turn the difference above is zero, but every column of M + I is parallel to the axis.
+    const columns = axes.map((column) => axes.map((row) => matrix[row][column] + Number(row === column)));
+    axis = columns.reduce((a, b) => (Math.hypot(...b) > Math.hypot(...a) ? b : a));
+  }
+  const length = Math.hypot(...axis);
+  const [x, y, z] = axis.map((part) => part / length);
+
+  return (progress) => {
+    if (progress === 1) return to; // without rounding errors
+    const [c, s] = [Math.cos(progress * angle), Math.sin(progress * angle)];
+    return from.map((corner): Vector => {
+      const along = (1 - c) * dot([x, y, z], corner);
+      const [a, b, d] = corner;
+      return [
+        c * a + s * (y * d - z * b) + along * x,
+        c * b + s * (z * a - x * d) + along * y,
+        c * d + s * (x * b - y * a) + along * z,
+      ];
     });
   };
-  const inBase = raise(1).find((_, player) => player !== top)!;
-  const away = BASE_ANGLE - Math.atan2(inBase[2], inBase[0]);
-  const adjustment = away - THIRD * Math.round(away / THIRD);
-  return (progress) => spin(raise(progress), progress * adjustment);
 }
 
 /** Position of a split in the drawing of the solid. */
@@ -158,11 +172,21 @@ export function coreFaces(game: Game): Face[] {
 /** The player whose amount is fixed, and the others in the order of the corners of the triangle. */
 export type Cut = { top: number; others: readonly number[] };
 
-/** Another player at the top. The one who leaves takes their place, so the other two stay where they were. */
-export const cutBy = ({ top, others }: Cut, next: number): Cut => ({
-  top: next,
-  others: others.map((player) => (player === next ? top : player)),
-});
+/**
+ * The order of the others for each player at the top.
+ *
+ * With these orders, the base of the solid can match the triangle in the four cuts just by turning. If only one name
+ * changed from one cut to another, the base would have to be a mirror image, and no turn does that.
+ */
+const OTHERS = [
+  [2, 1, 3],
+  [0, 2, 3],
+  [0, 3, 1],
+  [0, 1, 2],
+] as const;
+
+/** The cut that fixes the amount of a player. */
+export const cutOf = (top: number): Cut => ({ top, others: OTHERS[top] });
 
 /** The game of the other 3 players, who share what the fixed amount leaves. */
 export function remainingGame(game: Game, { top, others }: Cut, amount: number): Game {
