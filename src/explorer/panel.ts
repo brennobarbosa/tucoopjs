@@ -3,6 +3,7 @@
 import { html, svg } from "./dom.js";
 import type { Game, GameInput } from "./game.js";
 import { bySize, coalitions, members, parseGame, received } from "./game.js";
+import type { Complaint } from "./solutions.js";
 import { CORNERS, HEIGHT, OUTLINE, WIDTH } from "./simplex.js";
 import { colors, drawingCss, pageCss } from "./style.js";
 import type { Lang, Text } from "./text.js";
@@ -83,6 +84,53 @@ export function numberFormat(game: Game, lang: Lang): Format {
   return (value) => formatter.format(Math.abs(value) < smallest ? 0 : value);
 }
 
+/** What the drawing says about a split: a colored icon and a sentence. */
+export class Status {
+  readonly element = html("div", "status");
+  private readonly icon = html("span", "icon");
+  private readonly message = html("span");
+
+  constructor() {
+    this.element.setAttribute("aria-live", "polite");
+    this.icon.setAttribute("aria-hidden", "true");
+    this.element.append(this.icon, this.message);
+  }
+
+  say(kind: "good" | "doubt" | "bad", message: string): void {
+    this.element.className = `status ${kind}`;
+    this.icon.textContent = { good: "✓", doubt: "?", bad: "✕" }[kind];
+    // Screen readers read the text again whenever it is set, even if it is the same.
+    if (this.message.textContent !== message) this.message.textContent = message;
+  }
+}
+
+/** One item of a legend: the shape is a class of the style sheet, and the color is one of its variables. */
+export type LegendItem = { shape: "" | "area" | "area possible" | "diamond" | "ring"; color: string; name: string };
+
+/** List with the meaning of each mark of the drawing. */
+export function createLegend(items: readonly LegendItem[]): HTMLElement {
+  const legend = html("ul", "legend");
+  for (const { shape, color, name } of items) {
+    const key = html("span", `key ${shape}`);
+    key.style.background = `var(${color})`;
+    const item = html("li");
+    item.append(key, name);
+    legend.append(item);
+  }
+  return legend;
+}
+
+/** Says who would leave, and why. */
+export function describeComplaint(
+  game: Game,
+  text: Text,
+  format: Format,
+  { mask, worth, receives }: Complaint
+): string {
+  const isSingle = members(mask, game.players.length).length === 1;
+  return text.unhappy(namesOf(game, text, mask), isSingle, format(worth), format(receives));
+}
+
 /** Names of the members of a coalition, as a text. */
 export const namesOf = (game: Game, text: Text, mask: number): string =>
   joinNames(
@@ -103,42 +151,56 @@ export function exportSVG(drawing: SVGSVGElement, theme: CommonOptions["theme"])
   return new XMLSerializer().serializeToString(copy);
 }
 
+/** Limits and precision of the fields of a game. */
+export type FieldScale = { min: number; max: number; step: number };
+
+export function fieldScale(values: readonly number[]): FieldScale {
+  const largest = Math.max(...values.map(Math.abs), 1) * 1.25;
+  const step = 10 ** Math.floor(Math.log10(largest) - 1.3);
+  return { min: Math.min(0, ...values), max: Math.ceil(largest / step) * step, step };
+}
+
 /**
- * Fields with the value of each coalition: a slider and a number.
+ * Field with the value of one coalition: its names, a slider and a number.
  *
- * `onChange` receives the coalition, the new value and whether it was typed.
+ * `onChange` receives the new value and whether it was typed.
  */
+export function valueField(
+  names: string,
+  value: number,
+  { min, max, step }: FieldScale,
+  onChange: (value: number, typed: boolean) => void
+): HTMLElement[] {
+  const slider = html("input");
+  Object.assign(slider, { type: "range", min, max, step, value });
+  slider.setAttribute("aria-label", names);
+  const number = html("input");
+  Object.assign(number, { type: "number", step: "any", value });
+  number.setAttribute("aria-label", names);
+
+  slider.addEventListener("input", () => {
+    number.value = slider.value;
+    onChange(slider.valueAsNumber, false);
+  });
+  number.addEventListener("input", () => {
+    if (!Number.isFinite(number.valueAsNumber)) return; // still typing
+    slider.value = number.value;
+    onChange(number.valueAsNumber, true);
+  });
+  return [html("span", "names", names), slider, number];
+}
+
+/** Fields with the value of every coalition. `onChange` also receives the coalition. */
 export function valueFields(
   game: Game,
   text: Text,
   onChange: (mask: number, value: number, typed: boolean) => void
 ): HTMLElement {
-  const largest = Math.max(...game.values.map(Math.abs), 1) * 1.25;
-  const step = 10 ** Math.floor(Math.log10(largest) - 1.3);
-  const min = Math.min(0, ...game.values);
-  const max = Math.ceil(largest / step) * step;
-
+  const scale = fieldScale(game.values);
   const fields = html("div", "values");
   for (const mask of [...coalitions(game), game.values.length - 1].sort(bySize(game))) {
-    const names = namesOf(game, text, mask);
-    const slider = html("input");
-    Object.assign(slider, { type: "range", min, max, step, value: game.values[mask] });
-    slider.setAttribute("aria-label", names);
-    const number = html("input");
-    Object.assign(number, { type: "number", step: "any", id: `value-${mask}`, value: game.values[mask] });
-    const label = html("label", "", names);
-    label.htmlFor = number.id;
-
-    slider.addEventListener("input", () => {
-      number.value = slider.value;
-      onChange(mask, slider.valueAsNumber, false);
-    });
-    number.addEventListener("input", () => {
-      if (!Number.isFinite(number.valueAsNumber)) return; // still typing
-      slider.value = number.value;
-      onChange(mask, number.valueAsNumber, true);
-    });
-    fields.append(label, slider, number);
+    const change = (value: number, typed: boolean) => onChange(mask, value, typed);
+    fields.append(...valueField(namesOf(game, text, mask), game.values[mask], scale, change));
   }
   return fields;
 }

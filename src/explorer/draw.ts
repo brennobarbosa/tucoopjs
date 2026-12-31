@@ -4,11 +4,15 @@ import type { Animation } from "./animation.js";
 import { animate, prefersStillness } from "./animation.js";
 import { button, html, svg } from "./dom.js";
 import type { Game, GameInput } from "./game.js";
-import { bySize, members, received, withValue } from "./game.js";
+import { bySize, interpolate, received, withValue } from "./game.js";
+import { DraggablePoint } from "./handle.js";
 import { Labels } from "./labels.js";
 import type { CommonOptions, Format, Range } from "./panel.js";
 import {
+  Status,
+  createLegend,
   createPanel,
+  describeComplaint,
   describeSplit,
   drawTriangle,
   excessBar,
@@ -20,7 +24,7 @@ import {
   valueFields,
 } from "./panel.js";
 import type { Point } from "./simplex.js";
-import { HEIGHT, OUTLINE, WIDTH, fromWeights, isVisible, toPath, toPoint, toSplit, toWeights } from "./simplex.js";
+import { OUTLINE, fromWeights, isVisible, toPath, toPoint, toSplit, toWeights } from "./simplex.js";
 import type { Complaint } from "./solutions.js";
 import {
   clip,
@@ -77,10 +81,8 @@ const TRANSITION = 350; // milliseconds
 class Explorer implements Drawing {
   private readonly panel;
   private readonly scene = svg("g");
-  private readonly handle: SVGGElement;
-  private readonly status = html("div", "status");
-  private readonly icon = html("span", "icon");
-  private readonly message = html("span");
+  private readonly handle: DraggablePoint;
+  private readonly status = new Status();
   private readonly fields = html("div");
   private readonly table = html("table");
 
@@ -98,9 +100,10 @@ class Explorer implements Drawing {
     this.split = options.allocation ? checkedSplit(target, options.allocation) : shapley(target);
     this.initial = this.shown = target;
     this.panel = createPanel(element, options);
-    this.handle = this.createHandle();
+    this.handle = new DraggablePoint(this.panel.drawing, this.panel.text.yours, (position) =>
+      this.move(toSplit(this.shown, position))
+    );
     this.buildPage();
-    this.listenToPointer();
     this.buildFields();
     this.render();
   }
@@ -142,12 +145,14 @@ class Explorer implements Drawing {
 
   private buildPage(): void {
     const { text, figure, side, drawing } = this.panel;
-    drawing.append(this.scene, this.handle);
-
-    this.status.setAttribute("aria-live", "polite");
-    this.icon.setAttribute("aria-hidden", "true");
-    this.status.append(this.icon, this.message);
-    figure.append(this.createLegend(), this.status);
+    drawing.append(this.scene, this.handle.element);
+    const legend = createLegend([
+      { shape: "area", color: "--core", name: text.core },
+      { shape: "", color: "--s1", name: text.shapley },
+      { shape: "diamond", color: "--s2", name: text.equalSurplus },
+      { shape: "ring", color: "--ink", name: text.yours },
+    ]);
+    figure.append(legend, this.status.element);
 
     if (this.options.controls === false) {
       side.remove();
@@ -168,37 +173,6 @@ class Explorer implements Drawing {
     );
   }
 
-  private createHandle(): SVGGElement {
-    const handle = svg("g", { class: "handle", tabindex: 0, role: "slider", "aria-label": this.panel.text.yours });
-    handle.append(
-      svg("circle", { r: 22, fill: "transparent" }), // larger area to touch
-      svg("circle", { r: 16, class: "ring" }),
-      svg("circle", { r: 10.5, class: "rim" }),
-      svg("circle", { r: 10.5, class: "knob" })
-    );
-    handle.addEventListener("keydown", (event) => this.moveWithKeyboard(event));
-    return handle;
-  }
-
-  private createLegend(): HTMLElement {
-    const { text } = this.panel;
-    const items = [
-      { shape: "area", color: "--core", name: text.core },
-      { shape: "", color: "--s1", name: text.shapley },
-      { shape: "diamond", color: "--s2", name: text.equalSurplus },
-      { shape: "ring", color: "--ink", name: text.yours },
-    ];
-    const legend = html("ul", "legend");
-    for (const { shape, color, name } of items) {
-      const key = html("span", `key ${shape}`);
-      key.style.background = `var(${color})`;
-      const item = html("li");
-      item.append(key, name);
-      legend.append(item);
-    }
-    return legend;
-  }
-
   private buildFields(): void {
     this.fields.replaceChildren(
       valueFields(this.target, this.panel.text, (mask, value, typed) =>
@@ -212,13 +186,12 @@ class Explorer implements Drawing {
   private render(): void {
     const { text, lang } = this.panel;
     const triangle = imputationVertices(this.shown);
-    const isPossible = triangle.length > 0;
     this.scene.replaceChildren();
-    this.handle.style.display = isPossible ? "" : "none";
-    if (!isPossible) {
+    if (triangle.length === 0) {
+      this.handle.hide();
       this.scene.append(svg("path", { class: "border", d: OUTLINE }));
       this.table.replaceChildren();
-      this.say(false, text.noSplit);
+      this.status.say("bad", text.noSplit);
       return;
     }
 
@@ -239,9 +212,13 @@ class Explorer implements Drawing {
     this.drawSolutions(labels, format);
     if (worst) labels.centeredIfFree(text.zone(namesOf(this.shown, text, worst.mask)), this.centerOf(zone));
 
-    this.handle.setAttribute("transform", `translate(${position.x} ${position.y})`);
-    this.handle.setAttribute("aria-valuetext", describeSplit(this.shown, format, this.split));
-    this.explain(worst, core.length === 0, format);
+    this.handle.show(position, describeSplit(this.shown, format, this.split));
+    if (worst) {
+      const reason = describeComplaint(this.shown, text, format, worst);
+      this.status.say("bad", core.length === 0 ? `${reason} ${text.emptyCore}` : reason);
+    } else {
+      this.status.say("good", text.stable);
+    }
     this.renderTable(list, excessRange(this.shown, triangle), format);
   }
 
@@ -289,26 +266,6 @@ class Explorer implements Drawing {
       this.scene.append(mark);
       labels.beside(name, point);
     }
-  }
-
-  /** Says whether some coalition would leave, and why. */
-  private explain(worst: Complaint | null, coreIsEmpty: boolean, format: Format): void {
-    const { text } = this.panel;
-    if (!worst) {
-      this.say(true, text.stable);
-      return;
-    }
-    const isSingle = members(worst.mask, 3).length === 1;
-    const who = namesOf(this.shown, text, worst.mask);
-    const reason = text.unhappy(who, isSingle, format(worst.worth), format(worst.receives));
-    this.say(false, coreIsEmpty ? `${reason} ${text.emptyCore}` : reason);
-  }
-
-  private say(isGood: boolean, message: string): void {
-    this.status.classList.toggle("bad", !isGood);
-    this.icon.textContent = isGood ? "✓" : "✕";
-    // Screen readers read the text again whenever it is set, even if it is the same.
-    if (this.message.textContent !== message) this.message.textContent = message;
   }
 
   private renderTable(list: Complaint[], axis: Range, format: Format): void {
@@ -383,58 +340,7 @@ class Explorer implements Drawing {
       if (progress === 1) this.notify();
     });
   }
-
-  // ---- pointer and keyboard ----
-
-  private listenToPointer(): void {
-    const { drawing } = this.panel;
-    const moveTo = (event: PointerEvent) => {
-      const area = drawing.getBoundingClientRect();
-      const x = ((event.clientX - area.left) / area.width) * WIDTH;
-      const y = ((event.clientY - area.top) / area.height) * HEIGHT;
-      this.move(toSplit(this.shown, { x, y }));
-    };
-    let isDragging = false;
-    drawing.addEventListener("pointerdown", (event) => {
-      if (this.handle.style.display === "none") return;
-      isDragging = true;
-      drawing.setPointerCapture(event.pointerId);
-      this.handle.focus({ preventScroll: true });
-      moveTo(event);
-      event.preventDefault();
-    });
-    drawing.addEventListener("pointermove", (event) => {
-      if (isDragging) moveTo(event);
-    });
-    const stopDragging = () => {
-      isDragging = false;
-    };
-    drawing.addEventListener("pointerup", stopDragging);
-    drawing.addEventListener("pointercancel", stopDragging);
-  }
-
-  /** The arrow keys move the point, and with Shift it goes faster. */
-  private moveWithKeyboard(event: KeyboardEvent): void {
-    const directions: Record<string, Point> = {
-      ArrowLeft: { x: -1, y: 0 },
-      ArrowRight: { x: 1, y: 0 },
-      ArrowUp: { x: 0, y: -1 },
-      ArrowDown: { x: 0, y: 1 },
-    };
-    const direction = directions[event.key];
-    if (!direction) return;
-    event.preventDefault();
-    const distance = event.shiftKey ? 20 : 4;
-    const { x, y } = toPoint(this.shown, this.split);
-    this.move(toSplit(this.shown, { x: x + distance * direction.x, y: y + distance * direction.y }));
-  }
 }
-
-/** A game between two others. */
-const interpolate = (from: Game, to: Game, progress: number): Game => ({
-  players: to.players,
-  values: to.values.map((value, S) => from.values[S] + progress * (value - from.values[S])),
-});
 
 function checkedSplit(game: Game, x: readonly number[]): number[] {
   if (x.length !== 3 || !x.every(Number.isFinite)) throw new Error("Invalid split: expected 3 finite numbers");

@@ -83,3 +83,9 @@ export const withValue = (game: Game, mask: number, value: number): Game => ({
   players: game.players,
   values: game.values.map((old, S) => (S === mask ? value : old)),
 });
+
+/** A game between two others: `progress` 0 is the first, and 1 is the second. */
+export const interpolate = (from: Game, to: Game, progress: number): Game => ({
+  players: to.players,
+  values: to.values.map((value, S) => from.values[S] + progress * (value - from.values[S])),
+});

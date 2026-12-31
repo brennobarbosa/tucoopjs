@@ -1,32 +1,35 @@
 # Demo
 
-O repo tem uma demo simples (`demo/`) que carrega um spec JSON e toca os frames num `<canvas>`.
+A página em `demo/` apresenta os [desenhos interativos](interactive.md), com uma história para cada um:
+
+- três sócios e uma empresa: o núcleo e uma divisão que pode ser arrastada;
+- o que cada um acrescenta: o valor de Shapley;
+- uma herança que não cobre as dívidas, tirada do Talmude: o nucleolus;
+- duplas cujo valor ninguém conhece: as divisões que são estáveis mesmo assim.
+
+No fim, escolha um exemplo ou digite seus próprios valores. A página escreve o código que desenha o jogo e um link que o abre.
 
 ## Rodando localmente
 
-1) Build da lib (atualiza `dist/`):
-
 ```bash
 npm run build
-```
-
-2) Sirva `demo/` com um servidor estático (abrir via `file://` normalmente quebra `fetch`):
-
-```bash
 cd demo
 python -m http.server 5173
 ```
 
-3) Abra:
-- `http://localhost:5173/`
+Depois, abra `http://localhost:5173/`. A página precisa de um servidor, porque os navegadores não carregam módulos a partir de `file://`.
 
-## Modos de entrada
+## Player
+
+A página `player.html` carrega arquivos JSON gerados pelo tucoopy e os reproduz em um `<canvas>`.
+
+### Modos de entrada
 
 - Presets: usa `demo/specs/*.json` (tipicamente gerados pelo `tucoopy`)
 - URL: carrega um `spec.json` arbitrário
 - Colar: cola um JSON cru
 
-## Builder de jogo (sidebar)
+### Builder de jogo (sidebar)
 
 O builder é um UI de conveniência para jogos pequenos:
 - escolher `n_players` (2–4)
