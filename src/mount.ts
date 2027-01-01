@@ -1,9 +1,12 @@
 /** Drawings written in the HTML of a page: `<div data-drawing="nucleolus" data-game='{ "v": { "AB": 1 } }'></div>`. */
 
+import { drawBargaining } from "./bargaining-drawing.js";
 import { draw } from "./draw.js";
 import { drawFour } from "./four.js";
 import type { GameSource } from "./game.js";
 import { drawIncomplete } from "./incomplete-drawing.js";
+import { drawKernel } from "./kernel-tutorial.js";
+import { drawModiclus } from "./modiclus-tutorial.js";
 import { drawNegotiation } from "./negotiation.js";
 import { drawNucleolus } from "./nucleolus-tutorial.js";
 import { drawShapley } from "./shapley-tutorial.js";
@@ -14,6 +17,9 @@ const drawings = {
   negotiation: drawNegotiation,
   shapley: drawShapley,
   nucleolus: drawNucleolus,
+  kernel: drawKernel,
+  bargaining: drawBargaining,
+  modiclus: drawModiclus,
   incomplete: drawIncomplete,
   four: drawFour,
 };
@@ -24,7 +30,8 @@ const mounted = new WeakMap<Element, { setGame(game: GameSource): void }>();
 /**
  * Makes the drawings described in the HTML. Elements that already have one are skipped.
  *
- * - `data-drawing`: `core`, `negotiation`, `shapley`, `nucleolus`, `incomplete` or `four`.
+ * - `data-drawing`: `core`, `negotiation`, `shapley`, `nucleolus`, `kernel`, `bargaining`, `modiclus`,
+ *   `incomplete` or `four`.
  * - `data-game`: the game, in JSON, as the drawing functions receive it.
  * - `data-options`: the options, in JSON. Optional.
  *

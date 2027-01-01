@@ -80,6 +80,12 @@ export abstract class Tutorial implements TutorialDrawing {
     this.buildFields();
   }
 
+  /** Computes the steps again, after a change. */
+  protected restart(): void {
+    this.timeline.setLast(this.prepare(this.current));
+    this.notify();
+  }
+
   protected say(message: string): void {
     // Screen readers read the text again whenever it is set, even if it is the same.
     if (this.note.textContent !== message) this.note.textContent = message;
@@ -87,8 +93,7 @@ export abstract class Tutorial implements TutorialDrawing {
 
   private changeGame(game: Game): void {
     this.current = game;
-    this.timeline.setLast(this.prepare(game));
-    this.notify();
+    this.restart();
   }
 
   private buildFields(): void {

@@ -1,6 +1,16 @@
 /** The part of the demo page in which people build a game, and take its code or a link to it. */
 
-import { draw, drawIncomplete, drawNucleolus, drawShapley, parseGame, parseIncompleteGame } from "../../src/index.js";
+import {
+  draw,
+  drawBargaining,
+  drawIncomplete,
+  drawKernel,
+  drawModiclus,
+  drawNucleolus,
+  drawShapley,
+  parseGame,
+  parseIncompleteGame,
+} from "../../src/index.js";
 import type { Assumption, IncompleteGame } from "../../src/index.js";
 import { chip, element, setActive, write } from "./dom.js";
 import { factsOf } from "./facts.js";
@@ -14,6 +24,9 @@ const views = {
   explore: { name: "draw", make: draw },
   shapley: { name: "drawShapley", make: drawShapley },
   nucleolus: { name: "drawNucleolus", make: drawNucleolus },
+  kernel: { name: "drawKernel", make: drawKernel },
+  bargaining: { name: "drawBargaining", make: drawBargaining },
+  modiclus: { name: "drawModiclus", make: drawModiclus },
   unknown: { name: "drawIncomplete", make: drawIncomplete },
 } as const;
 type View = keyof typeof views;

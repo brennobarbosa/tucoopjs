@@ -31,6 +31,9 @@ drawIncomplete("#unknown", { v: { AB: 60, AC: null, BC: null, ABC: 100 } }); // 
 - `drawNucleolus` lowers the largest dissatisfaction allowed until a single split is left, with bars for what is still
   possible for each group. The rounds are also
   available as data, for up to 4 players, with `nucleolusSteps(parseGame(game))`.
+- `drawKernel` makes transfers between two players until their threats are balanced. The first split can be dragged.
+- `drawBargaining` shows the bargaining set, and tells the objection and the answer of each player as a conversation.
+- `drawModiclus` lowers the largest difference between the dissatisfactions of two groups until a single split is left.
 
 They all accept `lang` ("en" or "pt"), `theme` ("auto", "light" or "dark"), `controls` and `onChange`, and return an object
 with `setGame`, `toSVG` and `destroy`. They can be used with a mouse, a finger or the keyboard.
