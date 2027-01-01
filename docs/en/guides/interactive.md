@@ -3,7 +3,17 @@
 These functions draw a small game from the value of each group. `drawNegotiation` is for 2 players, `drawFour` is for 4, and the others are for 3. They need no server and no Python.
 
 ```js
-import { draw, drawFour, drawIncomplete, drawNegotiation, drawNucleolus, drawShapley } from "tucoopjs";
+import {
+  draw,
+  drawBargaining,
+  drawFour,
+  drawIncomplete,
+  drawKernel,
+  drawModiclus,
+  drawNegotiation,
+  drawNucleolus,
+  drawShapley,
+} from "tucoopjs";
 
 const game = { v: { "Ana,Bia": 60, "Ana,Caio": 40, "Bia,Caio": 20, "Ana,Bia,Caio": 100 } };
 
@@ -11,6 +21,9 @@ drawNegotiation("#deal", { v: { Ana: 40, Bia: 20, "Ana,Bia": 100 } });
 draw("#explore", game);
 drawShapley("#shapley", game);
 drawNucleolus("#nucleolus", game);
+drawKernel("#kernel", game);
+drawBargaining("#bargaining", game);
+drawModiclus("#modiclus", game);
 drawIncomplete("#unknown", { v: { ...game.v, "Ana,Caio": null } });
 drawFour("#four", { v: { ...game.v, "Ana,Davi": 30, "Ana,Bia,Davi": 90, "Ana,Bia,Caio,Davi": 140 } });
 ```
@@ -21,6 +34,9 @@ drawFour("#four", { v: { ...game.v, "Ana,Davi": 30, "Ana,Bia,Davi": 90, "Ana,Bia
 | `draw` | The core and a split that can be dragged, with the dissatisfaction of each group |
 | `drawShapley` | The players arrive one by one, in every order, and the average is the Shapley value |
 | `drawNucleolus` | The largest dissatisfaction allowed goes down, round by round, until one split is left |
+| `drawKernel` | In each step, two players balance their threats, until the split is in the kernel. The first split can be dragged |
+| `drawBargaining` | The bargaining set and a split that can be dragged, with the objections and the answers of each player |
+| `drawModiclus` | The largest difference allowed between the dissatisfactions of two groups goes down, until one split is left |
 | `drawIncomplete` | When some values are unknown, the splits that are stable anyway and the ones that depend on them |
 | `drawFour` | Four players: the core in 3D, and a cut of it where the point can be dragged |
 
@@ -59,7 +75,7 @@ The script of this site makes the drawings that are described in the HTML of a p
 
 <div data-drawing="nucleolus" data-game='{ "v": { "AB": 60, "AC": 40, "BC": 20, "ABC": 100 } }'></div>
 
-`data-drawing` is `core`, `negotiation`, `shapley`, `nucleolus`, `incomplete` or `four`. The options below go in `data-options`, also in JSON. The script always has the latest version. To keep a copy, run `npm run build:browser` and use `dist/browser/page.js`, or `dist/browser/drawings.js` to call the functions yourself.
+`data-drawing` is `core`, `negotiation`, `shapley`, `nucleolus`, `kernel`, `bargaining`, `modiclus`, `incomplete` or `four`. The options below go in `data-options`, also in JSON. The script always has the latest version. To keep a copy, run `npm run build:browser` and use `dist/browser/page.js`, or `dist/browser/drawings.js` to call the functions yourself.
 
 ## Python examples that run in the page
 
@@ -87,9 +103,9 @@ To keep a copy of the script, put `python-worker.js` in the same folder as `page
 | `theme` | `"auto"`, `"light"` or `"dark"` | `"auto"`, which follows the `color-scheme` of the page |
 | `controls` | show the fields that change the game | `true` |
 | `onChange` | function called when the game changes | – |
-| `allocation` | initial split, in `draw`, `drawFour` and `drawNegotiation` | Shapley value |
+| `allocation` | initial split, in `draw`, `drawFour`, `drawNegotiation`, `drawKernel` and `drawBargaining` | Shapley value; equal surplus in the last two |
 | `fixed` | player whose amount starts fixed, in `drawFour` | the last one |
 
 ## Methods
 
-All of them return an object with `game`, `setGame(game)`, `toSVG()` and `destroy()`. `draw`, `drawFour` and `drawNegotiation` also have `allocation` and `setAllocation(x)`. `drawFour` has `fixed` and `setFixed(name)` too. `drawIncomplete` has `allocation`, `assume` and `setAssumption(name)`. The step-by-step drawings have `goTo(position)`, where 0 is the start.
+All of them return an object with `game`, `setGame(game)`, `toSVG()` and `destroy()`. `draw`, `drawFour`, `drawNegotiation`, `drawKernel` and `drawBargaining` also have `allocation` and `setAllocation(x)`. `drawFour` has `fixed` and `setFixed(name)` too. `drawIncomplete` has `allocation`, `assume` and `setAssumption(name)`. The step-by-step drawings have `goTo(position)`, where 0 is the start.
