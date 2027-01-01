@@ -2,6 +2,7 @@
 
 import { draw } from "./draw.js";
 import { drawFour } from "./four.js";
+import type { GameSource } from "./game.js";
 import { drawIncomplete } from "./incomplete-drawing.js";
 import { drawNegotiation } from "./negotiation.js";
 import { drawNucleolus } from "./nucleolus-tutorial.js";
@@ -16,6 +17,9 @@ const drawings = {
   incomplete: drawIncomplete,
   four: drawFour,
 };
+
+/** The drawings made from the HTML, to change them later. */
+const mounted = new WeakMap<Element, { setGame(game: GameSource): void }>();
 
 /**
  * Makes the drawings described in the HTML. Elements that already have one are skipped.
@@ -34,10 +38,22 @@ export function mountDrawings(page: ParentNode = document): void {
       if (!Object.hasOwn(drawings, drawing)) {
         throw new Error(`Unknown drawing "${drawing}": expected ${Object.keys(drawings).join(", ")}`);
       }
-      drawings[drawing as keyof typeof drawings](element, JSON.parse(game), JSON.parse(options));
+      const make = drawings[drawing as keyof typeof drawings];
+      const handle = make(element, JSON.parse(game), JSON.parse(options));
+      // The drawing of incomplete games does not accept a complete one.
+      if (!("assume" in handle)) mounted.set(element, handle);
     } catch (error) {
       console.error(error);
       element.textContent = String(error);
     }
   }
+}
+
+/**
+ * Changes the game of a drawing made by `mountDrawings`.
+ *
+ * @throws If the game does not suit the drawing, for example because of the number of players.
+ */
+export function redraw(element: Element, game: GameSource): void {
+  mounted.get(element)?.setGame(game);
 }
