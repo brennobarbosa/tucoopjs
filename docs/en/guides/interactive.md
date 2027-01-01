@@ -61,6 +61,24 @@ The script of this site makes the drawings that are described in the HTML of a p
 
 `data-drawing` is `core`, `negotiation`, `shapley`, `nucleolus`, `incomplete` or `four`. The options below go in `data-options`, also in JSON. The script always has the latest version. To keep a copy, run `npm run build:browser` and use `dist/browser/page.js`, or `dist/browser/drawings.js` to call the functions yourself.
 
+## Python examples that run in the page
+
+The same script can make the Python examples of a page editable and runnable, with [Pyodide](https://pyodide.org). It happens in pages that have an element with `data-python`:
+
+```html
+<div data-python data-packages="highspy" data-archive="/tucoopy/python/tucoopy.zip"></div>
+
+<div data-drawing="nucleolus" data-python-game="g" data-game='{ "v": { "AB": 60, "AC": 40, "BC": 20, "ABC": 100 } }'></div>
+```
+
+- `data-packages`: packages that Pyodide provides, separated by spaces.
+- `data-archive`: address of a zip file with one more package, written only in Python.
+- `data-python-game`, in a drawing: name of a variable. After each run, the drawing shows the game of tucoopy that is in this variable.
+
+The examples are the blocks of code with the class `language-python` or `language-py`. They share their variables, and running one of them first runs the earlier ones that are missing. Python is downloaded only when the reader runs the first example, and runs in a worker, so the page does not freeze. The [page about the nucleolus](https://brennobarbosa.github.io/tucoopy/theory/nucleolus/) uses all of this.
+
+To keep a copy of the script, put `python-worker.js` in the same folder as `page.js`.
+
 ## Options
 
 | Option | Meaning | Default |
