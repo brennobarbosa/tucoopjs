@@ -3,7 +3,17 @@
 Estas funções desenham um jogo pequeno a partir do valor de cada grupo. `drawNegotiation` é para 2 jogadores, `drawFour` é para 4, e as outras são para 3. Elas não precisam de servidor nem de Python.
 
 ```js
-import { draw, drawFour, drawIncomplete, drawNegotiation, drawNucleolus, drawShapley } from "tucoopjs";
+import {
+  draw,
+  drawBargaining,
+  drawFour,
+  drawIncomplete,
+  drawKernel,
+  drawModiclus,
+  drawNegotiation,
+  drawNucleolus,
+  drawShapley,
+} from "tucoopjs";
 
 const game = { v: { "Ana,Bia": 60, "Ana,Caio": 40, "Bia,Caio": 20, "Ana,Bia,Caio": 100 } };
 
@@ -11,6 +21,9 @@ drawNegotiation("#deal", { v: { Ana: 40, Bia: 20, "Ana,Bia": 100 } });
 draw("#explore", game);
 drawShapley("#shapley", game);
 drawNucleolus("#nucleolus", game);
+drawKernel("#kernel", game);
+drawBargaining("#bargaining", game);
+drawModiclus("#modiclus", game);
 drawIncomplete("#unknown", { v: { ...game.v, "Ana,Caio": null } });
 drawFour("#four", { v: { ...game.v, "Ana,Davi": 30, "Ana,Bia,Davi": 90, "Ana,Bia,Caio,Davi": 140 } });
 ```
@@ -21,6 +34,9 @@ drawFour("#four", { v: { ...game.v, "Ana,Davi": 30, "Ana,Bia,Davi": 90, "Ana,Bia
 | `draw` | O núcleo e uma divisão que pode ser arrastada, com a insatisfação de cada grupo |
 | `drawShapley` | Os jogadores chegam um a um, em todas as ordens, e a média é o valor de Shapley |
 | `drawNucleolus` | A maior insatisfação permitida diminui, rodada a rodada, até sobrar uma única divisão |
+| `drawKernel` | A cada passo, dois jogadores equilibram suas ameaças, até chegar ao kernel. A divisão inicial pode ser arrastada |
+| `drawBargaining` | O conjunto de barganha e uma divisão que pode ser arrastada, com as objeções e as respostas de cada jogador |
+| `drawModiclus` | A maior diferença permitida entre a insatisfação de dois grupos diminui, até sobrar uma única divisão |
 | `drawIncomplete` | Quando faltam valores, as divisões que são estáveis mesmo assim e as que dependem deles |
 | `drawFour` | Quatro jogadores: o núcleo em 3D e um corte dele, em que o ponto pode ser arrastado |
 
@@ -49,7 +65,7 @@ Os botões revelam ou escondem o valor de cada dupla. Para mais jogadores, e par
 
 ## Em uma página sem etapa de build
 
-O script deste site faz os desenhos que estão descritos no HTML de uma página:
+O script abaixo faz os desenhos que estão descritos no HTML de uma página:
 
 ```html
 <script type="module" src="https://cdn.jsdelivr.net/npm/tucoopjs@0.1/dist/browser/page.js"></script>
@@ -59,7 +75,25 @@ O script deste site faz os desenhos que estão descritos no HTML de uma página:
 
 <div data-drawing="nucleolus" data-game='{ "v": { "AB": 60, "AC": 40, "BC": 20, "ABC": 100 } }'></div>
 
-`data-drawing` pode ser `core`, `negotiation`, `shapley`, `nucleolus`, `incomplete` ou `four`. As opções abaixo vão em `data-options`, também em JSON. No endereço, `@0.1` é a versão: a página continua funcionando do mesmo jeito quando sair uma nova. Para chamar as funções por conta própria, veja [Começando](quickstart.md).
+`data-drawing` pode ser `core`, `negotiation`, `shapley`, `nucleolus`, `kernel`, `bargaining`, `modiclus`, `incomplete` ou `four`. As opções abaixo vão em `data-options`, também em JSON. No endereço, `@0.1` é a versão: a página continua funcionando do mesmo jeito quando sair uma nova. Para chamar as funções por conta própria, veja [Começando](quickstart.md).
+
+## Exemplos em Python que rodam na página
+
+O mesmo script permite editar e executar os exemplos em Python de uma página, com o [Pyodide](https://pyodide.org). Isso acontece nas páginas que têm um elemento com `data-python`:
+
+```html
+<div data-python data-packages="highspy" data-archive="/tucoopy/pt/python/tucoopy.zip"></div>
+
+<div data-drawing="nucleolus" data-python-game="g" data-game='{ "v": { "AB": 60, "AC": 40, "BC": 20, "ABC": 100 } }'></div>
+```
+
+- `data-packages`: pacotes que o Pyodide oferece, separados por espaços.
+- `data-archive`: endereço de um arquivo zip com mais um pacote, escrito só em Python.
+- `data-python-game`, em um desenho: nome de uma variável. Depois de cada execução, o desenho mostra o jogo do tucoopy que está nessa variável.
+
+Os exemplos são os blocos de código com a classe `language-python` ou `language-py`. Eles compartilham as variáveis, e a execução de um deles começa pelo primeiro que ainda falta ou foi alterado. O Python só é baixado quando o leitor executa o primeiro exemplo, e roda em um worker, para que a página não trave. A [página do nucleolus](https://brennobarbosa.github.io/tucoopy/pt/theory/nucleolus/) usa tudo isso.
+
+Para guardar uma cópia do script, coloque `python-worker.js` na mesma pasta de `page.js`.
 
 ## Opções
 
@@ -69,9 +103,9 @@ O script deste site faz os desenhos que estão descritos no HTML de uma página:
 | `theme` | `"auto"`, `"light"` ou `"dark"` | `"auto"`, que segue o `color-scheme` da página |
 | `controls` | mostra os campos que alteram o jogo | `true` |
 | `onChange` | função chamada quando o jogo muda | – |
-| `allocation` | divisão inicial, em `draw`, `drawFour` e `drawNegotiation` | valor de Shapley |
+| `allocation` | divisão inicial, em `draw`, `drawFour`, `drawNegotiation`, `drawKernel` e `drawBargaining` | valor de Shapley; nos dois últimos, excedente igual |
 | `fixed` | jogador cuja parte começa fixa, em `drawFour` | o último |
 
 ## Métodos
 
-Todas devolvem um objeto com `game`, `setGame(game)`, `toSVG()` e `destroy()`. Os de `draw`, `drawFour` e `drawNegotiation` também têm `allocation` e `setAllocation(x)`. O de `drawFour` tem ainda `fixed` e `setFixed(name)`. O de `drawIncomplete` tem `allocation`, `assume` e `setAssumption(name)`. Os desenhos passo a passo têm `goTo(position)`, em que 0 é o início.
+Todas devolvem um objeto com `game`, `setGame(game)`, `toSVG()` e `destroy()`. Os de `draw`, `drawFour`, `drawNegotiation`, `drawKernel` e `drawBargaining` também têm `allocation` e `setAllocation(x)`. O de `drawFour` tem ainda `fixed` e `setFixed(name)`. O de `drawIncomplete` tem `allocation`, `assume` e `setAssumption(name)`. Os desenhos passo a passo têm `goTo(position)`, em que 0 é o início.

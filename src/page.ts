@@ -1,10 +1,11 @@
 /**
  * Script for pages: `<script type="module" src="page.js"></script>` makes every drawing described in the HTML.
  *
- * See `mountDrawings` for the attributes.
+ * See `mountDrawings` and `mountPython` for the attributes.
  */
 
 import { mountDrawings } from "./mount.js";
+import { mountPython } from "./python.js";
 
 declare global {
   /** Stream of pages of Material for MkDocs, which changes the content without loading a new page. */
@@ -17,4 +18,7 @@ export function onEveryPage(action: () => void): void {
   else action(); // modules run after the HTML is read
 }
 
-onEveryPage(() => mountDrawings());
+onEveryPage(() => {
+  mountDrawings();
+  mountPython();
+});

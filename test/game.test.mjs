@@ -1,6 +1,9 @@
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
+import { bargainingSet, isInBargainingSet, objectionOf } from "../dist/bargaining.js";
+import { kernelSteps } from "../dist/kernel.js";
+import { modiclusSteps } from "../dist/modiclus.js";
 import { nucleolusSteps } from "../dist/nucleolus.js";
 import { closestWeights, toPoint, toSplit } from "../dist/simplex.js";
 import { parseGame, members, received } from "../dist/game.js";
@@ -159,6 +162,66 @@ test("nucleolus of games without rounds and without imputations", () => {
   assert.deepEqual(nucleolusSteps(parseGame({ v: { A: 1, B: 1, C: 1, ABC: 3 } })), { x: [1, 1, 1], rounds: [] });
   assert.equal(nucleolusSteps(parseGame({ v: { A: 2, B: 2, AB: 1 } })), null);
   assert.throws(() => nucleolusSteps(parseGame({ v: { ABCDE: 1 } })), /at most 4/);
+});
+
+// Random games with 3 players, and splits of each one that `BargainingSet` of tucoopy accepts or rejects.
+const threats = JSON.parse(readFileSync(new URL("./threats.json", import.meta.url), "utf8"));
+const threePlayers = (values) => ({ players: ["A", "B", "C"], values });
+const isNear = (a, b, values) => a.every((ai, i) => Math.abs(ai - b[i]) < 1e-6 * Math.max(...values.map(Math.abs)));
+
+test(`modiclus: same result as tucoopy in ${threats.length} games`, () => {
+  for (const { v, modiclus } of threats) {
+    const { x } = modiclusSteps(threePlayers(v));
+    assert.ok(isNear(x, modiclus, v), `${v}: ${x} != ${modiclus}`);
+  }
+});
+
+test(`bargaining set: same answers as tucoopy in ${threats.length} games`, () => {
+  for (const { v, bargaining, justified } of threats) {
+    const game = threePlayers(v);
+    for (const x of bargaining) assert.ok(isInBargainingSet(game, x), `${v}: ${x}`);
+    for (const x of justified) assert.ok(!isInBargainingSet(game, x), `${v}: ${x}`);
+    for (const corner of bargainingSet(game).flat()) assert.ok(isInBargainingSet(game, corner), `${v}: ${corner}`);
+  }
+});
+
+test("with 3 players, transfers from any corner lead to the nucleolus, which is in the bargaining set", () => {
+  for (const { v } of threats) {
+    const game = threePlayers(v);
+    const nucleolus = nucleolusSteps(game).x;
+    for (const corner of imputationVertices(game)) {
+      const { x } = kernelSteps(game, corner);
+      assert.ok(isNear(x, nucleolus, v), `${v}: ${x} != ${nucleolus}`);
+    }
+    assert.ok(isInBargainingSet(game, nucleolus), `${v}`);
+  }
+});
+
+const pipeline = parseGame({ v: { AB: 80, AC: 60, BC: 70, ABC: 100 } });
+
+test("an equal split of the pipeline: one transfer leads to the kernel", () => {
+  const { transfers, x, isComplete } = kernelSteps(pipeline, [100 / 3, 100 / 3, 100 / 3]);
+  assert.ok(isComplete);
+  assert.equal(transfers.length, 1);
+  assert.deepEqual([transfers[0].from, transfers[0].to], [2, 1]);
+  close([transfers[0].amount], [10]);
+  close(x, [100 / 3, 130 / 3, 70 / 3]);
+});
+
+test("an objection is justified when the other player cannot match the offer", () => {
+  const objection = objectionOf(pipeline, [100 / 3, 100 / 3, 100 / 3], 0, 2);
+  assert.equal(objection.verdict, "justified");
+  assert.equal(objection.offer, 40);
+  assert.equal(objectionOf(pipeline, [50, 50, 0], 0, 2).verdict, "none");
+  assert.equal(objectionOf(pipeline, [20, 50, 30], 2, 0).verdict, "none");
+  assert.equal(objectionOf(pipeline, [30, 0, 70], 0, 1).verdict, "none");
+});
+
+test("modiclus of the gloves game, as worked out by hand in the documentation", () => {
+  const { x, rounds } = modiclusSteps(parseGame({ v: { AC: 1, BC: 1, ABC: 1 } }));
+  close(x, [0.25, 0.25, 0.5]);
+  close([rounds[0].level], [0.75]);
+  assert.throws(() => modiclusSteps(parseGame({ v: { ABCD: 1 } })), /at most 3/);
 });
 
 // Limits of random games, computed by `value_bounds` of tucoopy. `lower: null` means that the values contradict

@@ -112,6 +112,9 @@ const en = {
     explore: "Explore splits",
     shapley: "Shapley value",
     nucleolus: "Nucleolus",
+    kernel: "Kernel",
+    bargaining: "Bargaining set",
+    modiclus: "Modiclus",
     unknown: "Unknown values",
   },
   examples: {
@@ -228,6 +231,9 @@ const pt: typeof en = {
     explore: "Explorar divisões",
     shapley: "Valor de Shapley",
     nucleolus: "Nucleolus",
+    kernel: "Kernel",
+    bargaining: "Conjunto de barganha",
+    modiclus: "Modiclus",
     unknown: "Valores desconhecidos",
   },
   examples: {

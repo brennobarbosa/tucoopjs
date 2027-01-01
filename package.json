@@ -1,7 +1,7 @@
 {
     "name": "tucoopjs",
     "version": "0.1.0",
-    "description": "Interactive drawings of cooperative games: core, Shapley value and the nucleolus step by step",
+    "description": "Interactive drawings of cooperative games: core, bargaining set, and the Shapley value, kernel, nucleolus and modiclus step by step",
     "keywords": [
         "cooperative-game-theory",
         "game-theory",
@@ -37,7 +37,8 @@
     ],
     "files": [
         "dist",
-        "!dist/page.*"
+        "!dist/page.*",
+        "!dist/python*"
     ],
     "publishConfig": {
         "access": "public"
