@@ -17,7 +17,6 @@ export default defineConfig([
     ...shared,
     entry: { drawings: "src/index.ts", page: "src/page.ts", "python-worker": "src/python-worker.ts" },
     outDir: "dist/browser",
-    sourcemap: true,
     clean: true,
   },
   // The documentation. Other sites can load `page.js` from it.

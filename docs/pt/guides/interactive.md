@@ -65,17 +65,17 @@ Os botões revelam ou escondem o valor de cada dupla. Para mais jogadores, e par
 
 ## Em uma página sem etapa de build
 
-O script deste site faz os desenhos que estão descritos no HTML de uma página:
+O script abaixo faz os desenhos que estão descritos no HTML de uma página:
 
 ```html
-<script type="module" src="https://brennobarbosa.github.io/tucoopjs/javascripts/page.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/tucoopjs@0.1/dist/browser/page.js"></script>
 
 <div data-drawing="nucleolus" data-game='{ "v": { "AB": 60, "AC": 40, "BC": 20, "ABC": 100 } }'></div>
 ```
 
 <div data-drawing="nucleolus" data-game='{ "v": { "AB": 60, "AC": 40, "BC": 20, "ABC": 100 } }'></div>
 
-`data-drawing` pode ser `core`, `negotiation`, `shapley`, `nucleolus`, `kernel`, `bargaining`, `modiclus`, `incomplete` ou `four`. As opções abaixo vão em `data-options`, também em JSON. O script está sempre na versão mais recente. Para guardar uma cópia, execute `npm run build:browser` e use `dist/browser/page.js`, ou `dist/browser/drawings.js` para chamar as funções por conta própria.
+`data-drawing` pode ser `core`, `negotiation`, `shapley`, `nucleolus`, `kernel`, `bargaining`, `modiclus`, `incomplete` ou `four`. As opções abaixo vão em `data-options`, também em JSON. No endereço, `@0.1` é a versão: a página continua funcionando do mesmo jeito quando sair uma nova. Para chamar as funções por conta própria, veja [Começando](quickstart.md).
 
 ## Exemplos em Python que rodam na página
 

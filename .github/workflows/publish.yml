@@ -1,0 +1,87 @@
+name: publish
+
+# Pushing a tag "vX.Y.Z" tests, builds and stages the package on npm, where a maintainer approves it.
+# Running it by hand (workflow_dispatch) does everything except staging.
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      # No cache: what is published is built from a clean install.
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Check that the tag matches the package version
+        if: github.ref_type == 'tag'
+        run: |
+          version="$(node -p 'require("./package.json").version')"
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match version $version in package.json"
+            exit 1
+          fi
+
+      - name: Build
+        run: |
+          npm ci
+          mkdir package
+          npm pack --pack-destination package
+
+      - name: Try the built package
+        run: |
+          mkdir /tmp/try
+          cp package/*.tgz /tmp/try/tucoopjs.tgz
+          cd /tmp/try
+          npm init --yes
+          npm install ./tucoopjs.tgz
+          node --input-type=module --eval '
+            import assert from "node:assert/strict";
+            import { nucleolusSteps, parseGame } from "tucoopjs";
+            assert.ok(nucleolusSteps(parseGame({ v: { AB: 60, AC: 40, BC: 20, ABC: 100 } })).length > 0);
+            assert.ok(import.meta.resolve("tucoopjs/page").endsWith("/dist/browser/page.js"));
+          '
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: package
+          path: package/
+
+  publish:
+    needs: [test, build]
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/tucoopjs
+    permissions:
+      id-token: write # required by Trusted Publishing (OIDC)
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: package
+          path: package/
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+
+      - name: Stage on npm
+        run: |
+          npm install --global npm@^11.15.0 # first version with staged publishing
+          npm stage publish ./package/*.tgz
