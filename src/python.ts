@@ -151,10 +151,9 @@ class Example {
     this.output.append(`${text}\n`);
   }
 
-  /** Forgets the last run, whose variables no longer exist. */
-  reset(message = ""): void {
+  /** The example has to run again before the ones that depend on it. */
+  forget(): void {
     this.done = undefined;
-    this.say(message);
   }
 
   say(message: string): void {
@@ -180,7 +179,7 @@ let sessions = 0;
  * - `data-packages`: packages of Pyodide to load, separated by spaces.
  * - `data-archive`: address of a zip file with one more package.
  *
- * The examples share their variables. Running one of them first runs the earlier ones that did not run yet or were
+ * The examples share their variables. Running one of them starts from the first one that did not run yet or was
  * changed. A drawing with `data-python-game="g"` shows the game in the variable `g` after each run.
  */
 export function mountPython(page: ParentNode = document): void {
@@ -210,8 +209,12 @@ export function mountPython(page: ParentNode = document): void {
     for (const other of examples) other.disable(other !== example);
     example.clear();
     example.showStop(true);
-    const needed = examples.slice(0, examples.indexOf(example)).filter((earlier) => !earlier.isDone);
-    for (const next of [...needed, example]) {
+    // `example` itself is not done, because it was just cleared.
+    const first = examples.findIndex((one) => !one.isDone);
+    for (let i = first; i <= examples.indexOf(example); i++) {
+      const next = examples[i];
+      // The later examples may use variables that this one changes.
+      for (const later of examples.slice(i + 1)) later.forget();
       const result = await next.run(settings, games);
       if (!result.succeeded) {
         if (next !== example) example.say(text.earlier);
@@ -232,7 +235,10 @@ export function mountPython(page: ParentNode = document): void {
   function stop(): void {
     worker?.terminate(); // the only way to interrupt a calculation
     worker = undefined;
-    for (const example of examples) example.reset();
+    for (const example of examples) {
+      example.forget();
+      example.say("");
+    }
     running?.say(text.stopped);
     finish();
   }

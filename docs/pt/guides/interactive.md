@@ -75,7 +75,7 @@ O mesmo script permite editar e executar os exemplos em Python de uma página, c
 - `data-archive`: endereço de um arquivo zip com mais um pacote, escrito só em Python.
 - `data-python-game`, em um desenho: nome de uma variável. Depois de cada execução, o desenho mostra o jogo do tucoopy que está nessa variável.
 
-Os exemplos são os blocos de código com a classe `language-python` ou `language-py`. Eles compartilham as variáveis, e a execução de um deles começa pelos anteriores que ainda faltam. O Python só é baixado quando o leitor executa o primeiro exemplo, e roda em um worker, para que a página não trave. A [página do nucleolus](https://brennobarbosa.github.io/tucoopy/pt/theory/nucleolus/) usa tudo isso.
+Os exemplos são os blocos de código com a classe `language-python` ou `language-py`. Eles compartilham as variáveis, e a execução de um deles começa pelo primeiro que ainda falta ou foi alterado. O Python só é baixado quando o leitor executa o primeiro exemplo, e roda em um worker, para que a página não trave. A [página do nucleolus](https://brennobarbosa.github.io/tucoopy/pt/theory/nucleolus/) usa tudo isso.
 
 Para guardar uma cópia do script, coloque `python-worker.js` na mesma pasta de `page.js`.
 

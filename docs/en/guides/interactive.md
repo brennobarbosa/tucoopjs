@@ -75,7 +75,7 @@ The same script can make the Python examples of a page editable and runnable, wi
 - `data-archive`: address of a zip file with one more package, written only in Python.
 - `data-python-game`, in a drawing: name of a variable. After each run, the drawing shows the game of tucoopy that is in this variable.
 
-The examples are the blocks of code with the class `language-python` or `language-py`. They share their variables, and running one of them first runs the earlier ones that are missing. Python is downloaded only when the reader runs the first example, and runs in a worker, so the page does not freeze. The [page about the nucleolus](https://brennobarbosa.github.io/tucoopy/theory/nucleolus/) uses all of this.
+The examples are the blocks of code with the class `language-python` or `language-py`. They share their variables, and running one of them starts from the first one that is missing or was changed. Python is downloaded only when the reader runs the first example, and runs in a worker, so the page does not freeze. The [page about the nucleolus](https://brennobarbosa.github.io/tucoopy/theory/nucleolus/) uses all of this.
 
 To keep a copy of the script, put `python-worker.js` in the same folder as `page.js`.
 
